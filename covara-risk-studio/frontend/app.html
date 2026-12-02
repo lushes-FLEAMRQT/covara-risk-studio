@@ -135,7 +135,7 @@
       <h2 class="find">Welche Aktien tragen dein Risiko?</h2>
       <p class="lead" id="b-h"></p>
       <div class="t21">
-        <div class="panel"><div class="ph"><h3>Gewicht gegen Risiko</h3><span class="small">Balken: Anteil am Risiko · blauer Strich: Gewicht</span></div><div class="rows" id="b-r"></div></div>
+        <div class="panel"><div class="ph"><h3>Gewicht gegen Risiko</h3></div><div class="lgd" aria-hidden="true"><span><i class="lg-b"></i>Anteil am Risiko</span><span><i class="lg-m"></i>Gewicht (Anteil am Geld)</span><span><i class="lg-b neg"></i>deutlich mehr als das Gewicht</span></div><div class="rows" id="b-r"></div><p class="small lgd-t">Reicht der Balken über den blauen Strich, bringt die Aktie mehr Risiko, als ihr Gewicht vermuten lässt (rot, wenn deutlich). Endet er davor, beruhigt sie dein Depot eher.</p></div>
         <div class="panel"><h3>Was wäre, wenn …</h3>
           <label class="f" for="wi">Aktie<select id="wi"></select></label>
           <label class="f" for="wx">Neues Gewicht: <output id="wxo"></output><input id="wx" type="range" min="0" max="0.5" step="0.01"></label>
@@ -177,7 +177,7 @@
     </div>
     <div class="two">
       <div class="panel"><div class="ph"><h3>Was kommt</h3><span class="small">nächste 90 Tage</span></div><ul class="wev" id="v-ev"></ul></div>
-      <div class="panel"><div class="ph"><h3>Sturmtreiber</h3><span class="small">Anteil an der Unruhe der nächsten Woche · blauer Strich: Gewicht</span></div><div class="rows" id="v-dr"></div><p id="v-drl"></p><button type="button" class="btn gh sm" id="v-drb">Ausprobieren</button></div>
+      <div class="panel"><div class="ph"><h3>Sturmtreiber</h3><span class="small">nächste Woche</span></div><div class="lgd" aria-hidden="true"><span><i class="lg-b"></i>Anteil an der Unruhe</span><span><i class="lg-m"></i>Gewicht (Anteil am Geld)</span><span><i class="lg-b neg"></i>deutlich mehr als das Gewicht</span></div><div class="rows" id="v-dr"></div><p id="v-drl"></p><button type="button" class="btn gh sm" id="v-drb">Ausprobieren</button></div>
     </div>
     <div class="two">
       <div class="panel" id="v-mm"><h3>Markt gegen Modell</h3><p id="v-mmt"></p><div class="kpis" id="v-mmk"></div><div class="fig spk"><svg id="v-sp" role="img" aria-label="VIX im letzten Jahr"></svg></div><p class="small">VIX: die Schwankung, die der Optionsmarkt für den S&amp;P 500 erwartet. Umgerechnet auf dein Depot mit seinem Beta.</p></div>

@@ -564,3 +564,10 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .hist2 .panel{display:grid;gap:8px;align-content:start}
 .hist2 .panel>.small{margin:0}
 @media(max-width:600px){.q .small,.q .btn{margin-left:0}}
+/* Legende für Balken mit Gewichts-Strich */
+.lgd{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;font-size:13px;color:var(--mut)}
+.lgd span{display:inline-flex;align-items:center;gap:7px}
+.lg-b{width:22px;height:10px;border-radius:5px;background:var(--ink)}
+.lg-b.neg{background:var(--bad)}
+.lg-m{width:3px;height:16px;border-radius:2px;background:var(--g)}
+.lgd-t{margin:0}
