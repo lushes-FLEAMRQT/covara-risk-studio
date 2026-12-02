@@ -9,10 +9,29 @@ const ALIAS_AT={beitraege:'r-aktien',faktoren:'r-faktoren'};
 const SECT=['Technologie','Kommunikation','Zykl. Konsum','Finanzen','Gesundheit','Basiskonsum','Energie','Industrie','Versorger','Grundstoffe','Immobilien'];
 
 /* ---------- Zustand ---------- */
-let S={pf:null,src:'demo',conf:.99,h:1,wi:null,wauto:true,wx:null,sc:0,cm:-.2,cs:'Technologie',cx:-.1};
-try{const v=JSON.parse(localStorage.getItem('covara-v4')||'null');if(v&&(!v.pf||v.pf.every(p=>typeof p.tk==='string'&&p.sh>0)))S={...S,...v}}catch(e){}
-if(S.wauto===undefined){S.wauto=true;S.wx=null}
-const save=()=>{try{localStorage.setItem('covara-v4',JSON.stringify(S))}catch(e){}};
+const DEF={pf:null,src:'demo',conf:.99,h:1,wi:null,wauto:true,wx:null,sc:0,cm:-.2,cs:'Technologie',cx:-.1};
+let S={...DEF};
+const okPf=pf=>!pf||(Array.isArray(pf)&&pf.every(p=>p&&typeof p.tk==='string'&&p.sh>0));
+function useState(v){if(v&&okPf(v.pf))S={...DEF,...v};if(S.wauto===undefined){S.wauto=true;S.wx=null}}
+/* Wer ist angemeldet? Demo: Zustand nur in diesem Browser. Konto: Depot und Einstellungen in Supabase (Tabelle depots). */
+let ME={demo:true,email:''},SB=null,UID=null,saveT=0;
+const save=()=>{if(ME.demo){try{localStorage.setItem('covara-v4',JSON.stringify(S))}catch(e){}return}
+ clearTimeout(saveT);saveT=setTimeout(cloudSave,400)};
+async function cloudSave(){if(!SB||!UID)return;const {pf,src,...settings}=S;
+ const {error}=await SB.from('depots').upsert({user_id:UID,depot:{pf,src},settings,updated_at:new Date().toISOString()});
+ syncNote(error?'Speichern fehlgeschlagen. Änderungen gehen beim Neuladen verloren.':'')}
+const syncNote=t=>{const n=$('#sync');if(n){n.textContent=t;n.hidden=!t}};
+async function loadState(){
+ try{const r=await fetch('/api/me');if(r.status===401){location.href='/login';return false}if(r.ok)ME=await r.json()}catch(e){}
+ if(ME.demo){try{useState(JSON.parse(localStorage.getItem('covara-v4')||'null'))}catch(e){}return true}
+ try{SB=await CV.supa()}catch(e){}
+ const {data:{session}}=SB?await SB.auth.getSession():{data:{}};
+ if(!session){try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/login';return false}
+ UID=session.user.id;
+ const {data,error}=await SB.from('depots').select('depot,settings').eq('user_id',UID).maybeSingle();
+ if(error){syncNote('Gespeichertes Depot konnte nicht geladen werden. Bitte Seite neu laden.');SB=null;return true} /* nichts überschreiben */
+ if(data)useState({...(data.settings||{}),...(data.depot||{})});
+ return true}
 let HD=null,D=null,T=0,DATES=[];
 
 /* ---------- Server ---------- */
@@ -73,7 +92,36 @@ function bind(){
  $('#cs').addEventListener('change',e=>{S.cs=e.target.value;renderCustom();save()});
  $('#cx').addEventListener('input',e=>{S.cx=+e.target.value;renderCustom();save()});
  $('#cs').innerHTML=SECT.map(s=>`<option>${esc(s)}</option>`).join('');$('#cm').value=S.cm;$('#cs').value=S.cs;$('#cx').value=S.cx;
- $('#out').addEventListener('click',async()=>{try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/'})}
+ $('#out').addEventListener('click',async()=>{clearTimeout(saveT);if(SB){await cloudSave().catch(()=>{});await SB.auth.signOut().catch(()=>{})}
+  try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/'});
+ bindAccount()}
+/* Einstellungen → Konto: Passwort ändern, Konto löschen */
+function bindAccount(){
+ $('#who').textContent=ME.demo?'Demo-Zugang':ME.email;$('#acct-b').title=ME.demo?'Demo-Zugang':ME.email;
+ $('#who2').textContent=ME.demo?'ohne Konto':'Depot wird gespeichert';
+ $('#av').textContent=ME.demo?'D':(ME.email[0]||'?').toUpperCase();
+ $('#out').textContent=ME.demo?'Demo beenden':'Abmelden';
+ /* Konto-Menü: auf/zu per Klick, zu bei Klick daneben oder Escape */
+ const mb=$('#acct-b'),mm=$('#acct-m'),menu=o=>{mm.hidden=!o;mb.setAttribute('aria-expanded',o)};
+ mb.addEventListener('click',()=>{menu(mm.hidden);if(!mm.hidden)mm.querySelector('a,button').focus()});
+ document.addEventListener('click',e=>{if(!mm.hidden&&!e.target.closest('.acct'))menu(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mm.hidden){menu(false);mb.focus()}});
+ $('#acct-set').addEventListener('click',e=>{e.preventDefault();menu(false);go('einstellungen',ME.demo?null:'acc-p')});
+ CV.pwToggles();
+ $('#acc-p').hidden=ME.demo;
+ if(ME.demo){fetch('/api/config').then(r=>r.json()).then(d=>{$('#demo-cta').hidden=!d.auth}).catch(()=>{});
+  $('#acct-set').textContent='Einstellungen';return}
+ $('#acc-mail').textContent=ME.email;
+ $('#acc-pwf').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#acc-pw').value,m=$('#acc-msg');m.className='small';
+  if(pw.length<8){m.className='err';m.textContent='Das Passwort braucht mindestens 8 Zeichen.';return}
+  const b=$('#acc-pwb');b.disabled=true;const {error}=await SB.auth.updateUser({password:pw});b.disabled=false;
+  if(error){m.className='err';m.textContent=CV.authMsg(error)}else{$('#acc-pw').value='';m.textContent='Neues Passwort gespeichert.'}});
+ $('#acc-del').addEventListener('click',()=>{$('#del-err').textContent='';$('#del-dlg').showModal()});
+ $('#del-no').addEventListener('click',()=>$('#del-dlg').close());
+ $('#del-yes').addEventListener('click',async()=>{const b=$('#del-yes');b.disabled=true;b.textContent='Wird gelöscht …';clearTimeout(saveT);
+  const {error}=await SB.rpc('delete_my_account');
+  if(error){b.disabled=false;b.textContent='Endgültig löschen';$('#del-err').textContent=CV.authMsg(error);return}
+  await SB.auth.signOut({scope:'local'}).catch(()=>{});try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/?geloescht'})}
 function upd(){compute();save();renderRisk()}
 /* Einstellungen: Risikomessung mit Erklärung und Live-Beispiel */
 const hName=()=>({1:'1 Tag',10:'10 Tage',21:'1 Monat'}[S.h]);
@@ -716,5 +764,5 @@ function bindImport(){features();const fi=$('#imp-f'),dz=$('#imp-drop');
 /* ---------- Start ---------- */
 async function start(){if(!S.pf){showPage();srcLine();return}try{setBusy(true);await loadHist()}catch(e){fail(e)}finally{setBusy(false)}}
 if(location.search.includes('debug'))window.CVD=()=>({D,EV,FIT,SIM}); /* nur für Tests */
-CV.initMode();bind();bindImport();showPage();start();
+(async()=>{CV.initMode();if(!await loadState())return;bind();bindImport();showPage();start()})();
 })();

@@ -5,7 +5,9 @@ Start (im Ordner covara/):
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import secrets
 from pathlib import Path
 
@@ -14,17 +16,33 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")  # Schlüssel (z. B. GEMINI_API_KEY), nur serverseitig
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .data import MACRO, UNIVERSE, DataError, events, history, random_tickers, resolve, search_names
-from . import gemini
+from . import auth, gemini
 from .importer import FIELDS, ReadError, guess, load, positions
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 COOKIE = "covara_session"
-SESSIONS: set[str] = set()  # nur Demo-Zugang, lebt so lange wie der Server
+# Cookie-Token → {"demo": bool, "email": str}. Lebt so lange wie der Server; Konten melden sich danach
+# im Browser automatisch neu an (Supabase merkt sich die Anmeldung), der Demo-Zugang muss neu öffnen.
+SESSIONS: dict[str, dict] = {}
+
+def _page(name: str) -> HTMLResponse:
+    """HTML-Seite mit Versionsnummer an CSS/JS (?v=…): nach jedem Update lädt der Browser die neuen Dateien
+    statt alter aus dem Zwischenspeicher. Die Nummer ist ein Fingerabdruck der jeweiligen Datei."""
+    html = (FRONTEND / name).read_text(encoding="utf-8")
+
+    def ver(m):
+        f = FRONTEND / "static" / m.group(2)
+        v = hashlib.sha1(f.read_bytes()).hexdigest()[:10] if f.is_file() else "0"
+        return f'{m.group(1)}/static/{m.group(2)}?v={v}"'
+
+    html = re.sub(r'((?:src|href)=")/static/([\w./-]+\.(?:css|js))"', ver, html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
 
 app = FastAPI(title="Covara Risk Studio", docs_url="/api/docs", redoc_url=None)
 
@@ -50,36 +68,68 @@ def yahoo(fn):
 # ---------- Seiten ----------
 @app.get("/", include_in_schema=False)
 def landing():
-    return FileResponse(FRONTEND / "index.html")
+    return _page("index.html")
 
 
 @app.get("/login", include_in_schema=False)
-def login_page(request: Request):
-    if logged_in(request):
-        return RedirectResponse("/app", status_code=303)
-    return FileResponse(FRONTEND / "login.html")
+def login_page():
+    # Keine Weiterleitung hier: Links aus Bestätigungs- und Passwort-Mails landen auf /login und
+    # tragen die Anmeldung im #-Teil der Adresse, den nur der Browser sieht. login.js leitet weiter.
+    return _page("login.html")
 
 
 @app.get("/app", include_in_schema=False)
 def app_page(request: Request):
     if not logged_in(request):
         return RedirectResponse("/login", status_code=303)
-    return FileResponse(FRONTEND / "app.html")
+    return _page("app.html")
 
 
-# ---------- Anmeldung (nur Demo) ----------
-@app.post("/api/demo-login")
-def demo_login():
+# ---------- Anmeldung: Demo-Zugang oder Konto (Supabase) ----------
+def _open_session(who: dict, request: Request) -> JSONResponse:
+    SESSIONS.pop(request.cookies.get(COOKIE, ""), None)
     token = secrets.token_urlsafe(24)
-    SESSIONS.add(token)
-    res = JSONResponse({"ok": True, "user": "Demo-Zugang"})
-    res.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=8 * 3600)
+    SESSIONS[token] = who
+    res = JSONResponse({"ok": True, **who})
+    res.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=8 * 3600,
+                   secure=request.url.scheme == "https")
     return res
+
+
+@app.post("/api/demo-login")
+def demo_login(request: Request):
+    return _open_session({"demo": True, "email": ""}, request)
+
+
+@app.get("/api/config")
+def api_config():
+    """Öffentlich: Supabase-Adresse und Publishable Key für den Browser (oder null, wenn keine Konten)."""
+    return {"auth": auth.config()}
+
+
+class SessionIn(BaseModel):
+    access_token: str = Field(min_length=10, max_length=8192)
+
+
+@app.post("/api/session")
+def api_session(body: SessionIn, request: Request):
+    """Konto-Anmeldung: Token aus dem Browser bei Supabase prüfen, dann Cookie setzen."""
+    try:
+        user = auth.verify(body.access_token)
+    except auth.AuthError as e:
+        raise HTTPException(401, str(e))
+    return _open_session({"demo": False, "email": user["email"], "uid": user["id"]}, request)
+
+
+@app.get("/api/me")
+def api_me(request: Request):
+    need_login(request)
+    return SESSIONS[request.cookies.get(COOKIE)]
 
 
 @app.post("/api/logout")
 def logout(request: Request):
-    SESSIONS.discard(request.cookies.get(COOKIE, ""))
+    SESSIONS.pop(request.cookies.get(COOKIE, ""), None)
     res = JSONResponse({"ok": True})
     res.delete_cookie(COOKIE)
     return res

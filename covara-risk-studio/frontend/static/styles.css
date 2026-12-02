@@ -488,3 +488,59 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .mapt .on{background:color-mix(in srgb,var(--g) 9%,transparent)}
 @media(max-width:600px){.map-sel{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gem{padding:8px 12px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--sf));margin:0}
+
+/* ---------- Anmeldung mit Konto ---------- */
+#acc{display:grid;gap:16px}
+#acc[hidden]{display:none}
+.lg-tabs{width:100%}.lg-tabs button{flex:1}
+.lg-f{display:grid;gap:12px}
+.lg-l{display:grid;gap:6px;font-size:14px;font-weight:600}
+.lg-l[hidden]{display:none}
+.lg-f .btn{margin-top:4px}
+.lg-ok{margin:0;padding:12px 14px;border-radius:10px;background:var(--sf2);border-left:3px solid var(--t);font-size:14px}
+.lg-links{margin:0;display:flex;justify-content:space-between;gap:12px}
+.lk{background:none;border:0;padding:6px 0;min-height:32px;color:var(--ink);font:500 14px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lk[hidden]{display:none}
+.lg-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--mut);font-size:13px}
+.lg-or::before,.lg-or::after{content:"";flex:1;border-top:1px solid var(--ln)}
+.lx-box .btn.gh{margin-top:0}
+.who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync{font-size:12px;margin:0}
+.sync[hidden]{display:none}
+.acc-p{display:grid;gap:14px;margin-top:20px}
+.acc-p[hidden]{display:none}
+.acc-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.acc-f .lg-l{flex:1 1 220px}
+.acc-del{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--ln)}
+.acc-del .small{margin:4px 0 0}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger-f{background:var(--bad);border-color:var(--bad);color:#fff}
+.dlg.dlg-s{width:min(480px,calc(100vw - 32px))}
+/* Passwort anzeigen */
+.pw{position:relative;display:block}
+.pw input{padding-right:48px}
+.pw-t{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:10px;color:var(--mut);cursor:pointer}
+.pw-t:hover,.pw-t[aria-pressed=true]{color:var(--ink)}
+.pw-t:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.pw-t svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pw-t .eye-off,.pw-t[aria-pressed=true] .eye{display:none}
+.pw-t[aria-pressed=true] .eye-off{display:block}
+/* Konto-Feld unten in der Seitenleiste */
+.acct{position:relative;flex:1;min-width:0}
+.acct-b{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 8px 4px 4px;border:1px solid transparent;border-radius:12px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.acct-b:hover,.acct-b[aria-expanded=true]{border-color:var(--ln);background:var(--bg)}
+.acct-b:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--on);font:600 14px Manrope,sans-serif}
+.acct-t{display:grid;min-width:0;line-height:1.25}
+.acct-t b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-t small{font-size:12px;color:var(--mut)}
+.acct-m{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;display:grid;padding:6px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.acct-m[hidden]{display:none}
+.acct-m a,.acct-m button{display:flex;align-items:center;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 14px Manrope,sans-serif;text-decoration:none;text-align:left;cursor:pointer}
+.acct-m a:hover,.acct-m button:hover,.acct-m a:focus-visible,.acct-m button:focus-visible{background:var(--sf2);outline:none}
+.demo-cta{display:grid;gap:8px;padding:12px;border:1px solid var(--ln);border-radius:12px;background:var(--bg)}
+.demo-cta[hidden]{display:none}
+.demo-cta p{margin:0;font-size:13px;color:var(--mut)}
+.demo-cta .btn{width:100%}
+@media(max-width:900px){.acct{flex:none}.acct-b{padding:2px;width:auto}.acct-m{left:auto;right:0;bottom:auto;top:calc(100% + 6px);width:220px}.demo-cta{padding:0;border:0;background:none}.demo-cta .btn{width:auto}}
+@media(max-width:900px){.side{overflow:visible}}

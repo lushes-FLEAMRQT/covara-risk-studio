@@ -104,21 +104,24 @@ unter „Für Profis“. Alte Links funktionieren weiter: `#uebersicht` und `#ke
   (`gemini-3.5-flash-lite`, Gratis-Kontingent; per `GEMINI_MODEL` änderbar) und bekommt Positionen als JSON nach festem
   Schema zurück. Nur mit `GEMINI_API_KEY` auf dem Server, sonst eine verständliche Meldung; CSV/Excel gehen immer.
   Achtung: Im Gratis-Kontingent darf Google die Inhalte zur Verbesserung seiner Produkte nutzen. Die App weist darauf hin.
+- **Konten** (`backend/auth.py`, `frontend/static/login.js`, `supabase/schema.sql`): Anmeldung mit E-Mail und Passwort
+  über Supabase (Bestätigungsmail, Passwort vergessen, Passwort ändern, Konto löschen). Der Browser kennt nur den
+  Publishable Key; die Tabelle `depots` (eine Zeile pro Nutzer: Depot + Einstellungen) ist per Row Level Security
+  geschützt, jeder sieht nur seine eigene Zeile. Das Backend prüft das Anmelde-Token einmal bei Supabase
+  (`POST /api/session`) und setzt dann sein Cookie. Ein Secret- oder service_role-Key wird nirgends gebraucht.
+  Ohne `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` gibt es nur den Demo-Zugang. Der Demo-Zugang speichert nichts auf dem Server.
 - Der Trailer auf der Startseite nutzt ein festes Beispielportfolio mit simulierten Kursen.
 
 Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.
 
-## Kommt später
-
-- Eigene Benutzerkonten
-
 ## Schlüssel und Einstellungen (.env)
 
-API-Schlüssel (ab Schritt 2: `GEMINI_API_KEY` für PDF/Screenshots) gehören in die Datei `.env` im Projektordner. Sie ist in `.gitignore`
+Schlüssel (`GEMINI_API_KEY` für PDF/Screenshots, `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY` für Konten) gehören in die Datei `.env` im Projektordner. Sie ist in `.gitignore`
 eingetragen und wird **nie** zu GitHub gepusht. Als Vorlage dient `.env.example`:
 
 ```bash
 cp .env.example .env   # Schlüssel eintragen und Server neu starten
 ```
 
-Der Server liest die Datei beim Start (`python-dotenv`); die Werte bleiben auf dem Server und gehen nie an den Browser.
+Der Server liest die Datei beim Start (`python-dotenv`); die Werte bleiben auf dem Server. Einzige Ausnahme: Supabase-Adresse und Publishable Key gehen an den Browser
+(`GET /api/config`); beide sind laut Supabase öffentlich, geschützt wird über Row Level Security.

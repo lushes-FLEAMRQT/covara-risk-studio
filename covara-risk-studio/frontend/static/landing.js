@@ -41,4 +41,10 @@ new ResizeObserver(()=>{if(TR.s===0)s1()}).observe($('#s1g'));
 CV.initMode();
 showScene(0);
 requestAnimationFrame(tick);
+
+/* Demo direkt starten (ohne Umweg über die Anmeldeseite); ohne Konten auf dem Server die Konto-Knöpfe ausblenden */
+$$('[data-demo]').forEach(b=>b.addEventListener('click',async()=>{const t=b.textContent;b.disabled=true;b.textContent='Wird geöffnet …';
+ try{const r=await fetch('/api/demo-login',{method:'POST'});if(!r.ok)throw new Error();location.href='/app'}
+ catch(e){b.disabled=false;b.textContent=t;$$('[data-demo-err]').forEach(x=>x.textContent='Der Server antwortet gerade nicht. Bitte gleich noch einmal versuchen.')}}));
+fetch('/api/config').then(r=>r.json()).then(d=>{if(!d.auth)$$('[data-acc]').forEach(x=>x.hidden=true)}).catch(()=>{});
 })();

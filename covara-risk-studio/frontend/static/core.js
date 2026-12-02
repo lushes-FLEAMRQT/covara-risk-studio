@@ -61,5 +61,31 @@ function initMode(){$$('.mode button').forEach(b=>b.addEventListener('click',()=
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!saved)setMode(sysMode())});setMode(saved||sysMode())}
 root.dataset.mode=saved||sysMode(); /* vor dem ersten Zeichnen, damit nichts aufblitzt */
 
-window.CV={$,$$,esc,RM,rng,gen,Phi,phi,Pinv,chol,mean,sd,qu,es,covM,risk,SC,shock,eur,ek,pc,nf,nice,histSvg,rowsHtml,initMode};
+/* ---------- Konten (Supabase) ---------- */
+/* Bibliothek nur laden, wenn Konten eingerichtet sind; im Browser steht nur der Publishable Key */
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js';
+let sbP=null;
+function supa(){return sbP||(sbP=(async()=>{
+ const r=await fetch('/api/config'),{auth}=await r.json();if(!auth)return null;
+ if(!window.supabase)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=SB_JS;s.crossOrigin='anonymous';s.onload=ok;
+  s.onerror=()=>no(new Error('Die Anmelde-Bibliothek konnte nicht geladen werden. Bitte Seite neu laden.'));document.head.append(s)});
+ return window.supabase.createClient(auth.url,auth.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})})())}
+/* Supabase-Fehler auf Deutsch */
+function authMsg(e){const c=(e&&(e.code||''))+'',m=((e&&e.message)||'')+'';
+ const T={invalid_credentials:'E-Mail oder Passwort stimmt nicht.',email_not_confirmed:'Bitte zuerst die E-Mail-Adresse bestätigen (Link in der Mail).',
+  user_already_exists:'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.',email_exists:'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.',
+  weak_password:'Das Passwort ist zu schwach. Bitte mindestens 8 Zeichen, gern mit Zahlen und Sonderzeichen.',
+  same_password:'Das neue Passwort muss sich vom alten unterscheiden.',email_address_invalid:'Diese E-Mail-Adresse ist ungültig.',
+  over_email_send_rate_limit:'Zu viele Mails in kurzer Zeit. Bitte in ein paar Minuten noch einmal versuchen.',
+  over_request_rate_limit:'Zu viele Versuche. Bitte kurz warten.',signup_disabled:'Registrieren ist gerade abgeschaltet.',
+  otp_expired:'Der Link ist abgelaufen oder wurde schon benutzt. Bitte neu anfordern.',session_not_found:'Anmeldung abgelaufen. Bitte neu anmelden.'};
+ if(T[c])return T[c];if(/rate limit/i.test(m))return T.over_email_send_rate_limit;if(/fetch|network/i.test(m))return 'Keine Verbindung zu Supabase. Bitte Internet prüfen.';
+ return m?'Fehler: '+m:'Etwas ist schiefgelaufen. Bitte noch einmal versuchen.'}
+
+/* Passwort anzeigen/verbergen (Auge im Eingabefeld) */
+function pwToggles(){$$('.pw-t').forEach(b=>b.addEventListener('click',()=>{const i=b.parentElement.querySelector('input'),show=i.type==='password';
+ i.type=show?'text':'password';b.setAttribute('aria-pressed',show);const t=show?'Passwort verbergen':'Passwort anzeigen';b.setAttribute('aria-label',t);b.title=t;i.focus()}))}
+function pwHide(){$$('.pw input').forEach(i=>i.type='password');$$('.pw-t').forEach(b=>{b.setAttribute('aria-pressed',false);b.setAttribute('aria-label','Passwort anzeigen');b.title='Passwort anzeigen'})}
+
+window.CV={$,$$,esc,RM,rng,gen,Phi,phi,Pinv,chol,mean,sd,qu,es,covM,risk,SC,shock,eur,ek,pc,nf,nice,histSvg,rowsHtml,initMode,supa,authMsg,pwToggles,pwHide};
 })();
