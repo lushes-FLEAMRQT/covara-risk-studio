@@ -44,7 +44,7 @@
     <div><h1 id="ptitle">Übersicht</h1><p class="small src" id="src" aria-live="polite">Kurse werden geladen …</p></div>
     <div class="ctl">
       <div class="f dv"><span>Depotwert</span><b id="gv">–</b></div>
-      <a class="f dv rlink" href="#einstellungen" title="In den Einstellungen ändern"><span>Risikomessung</span><b id="gr">–</b></a>
+      <a class="f dv rlink" href="#einstellungen" title="Wie streng Covara misst. In den Einstellungen änderbar."><span id="gr-l">Maßstab</span><b id="gr">–</b></a>
     </div>
   </div>
 
@@ -81,38 +81,39 @@
   </section>
 
   <section class="page" data-page="portfolio" hidden>
+    <!-- 1. Wie riskant ist mein Depot? -->
+    <div class="q"><span class="q-n">1</span><h3>Wie riskant ist mein Depot?</h3></div>
     <div class="panel vd">
       <div class="vd-t">
-        <div class="vd-b"><span class="amp" id="o-amp"></span><a class="wb" id="o-wb" href="#vola" title="Zum Risiko-Wetter"></a></div>
+        <div class="vd-b"><span class="amp" id="o-amp"></span><span class="amp sri" id="o-sri" title="Eingeteilt nach der Schwankung pro Jahr, so wie im Basisinformationsblatt von Fonds und ETFs (Skala 1 bis 7)."></span><a class="wb" id="o-wb" href="#vola" title="Zum Risiko-Wetter"></a></div>
         <h2 class="find" id="o-h">–</h2>
         <p class="mut" id="o-ret"></p>
-        <a class="btn gh" href="#depot" style="justify-self:start">Anderes Depot laden</a>
       </div>
       <div class="vd-c" id="o-cmp"></div>
     </div>
-    <div class="ph sec"><h3>Deine 3 wichtigsten Punkte</h3><span class="small">sortiert nach Wirkung in Euro</span></div>
-    <div class="lvs" id="o-lv"></div>
-    <div class="ph sec"><h3>Was die Zahlen bedeuten</h3><span class="small" id="o-mh"></span></div>
     <div class="means" id="o-m"></div>
-    <div class="t21">
-      <div class="panel"><div class="ph"><h3>Wertverlauf</h3><span class="small">Zwei Jahre, Kurse von Yahoo Finance in Euro</span></div><div class="fig"><svg id="o-eq" role="img" aria-label="Wertverlauf Portfolio und S&amp;P 500"></svg></div></div>
-      <div class="panel">
-        <div class="ph"><h3>Risikoklasse</h3><span class="small">Skala 1 bis 7</span></div>
-        <div class="score" id="o-sc"></div>
-        <p id="o-sct"></p>
-        <p class="small">Eingeteilt nach der Schwankung pro Jahr, so wie im Basisinformationsblatt von Fonds und ETFs.</p>
-      </div>
-    </div>
+
+    <!-- 2. Was steckt drin? -->
+    <div class="q"><span class="q-n">2</span><h3>Was steckt drin?</h3><a class="btn gh sm" href="#depot">Anderes Depot laden</a></div>
     <div class="t21">
       <div class="panel scroll"><div class="ph"><h3>Positionen</h3><span class="small" id="p-h"></span></div><table class="tbl hold"><thead><tr><th>Aktie</th><th class="l hide-s">Sektor</th><th>Stück</th><th class="hide-s">Kurs</th><th>Wert</th><th>Anteil</th></tr></thead><tbody id="p-t"></tbody><tfoot id="p-f"></tfoot></table>
         <p class="small" id="p-src"></p></div>
       <div class="panel"><h3>Sektoren</h3><div class="rows" id="p-s"></div><p class="small">Kurse von Yahoo Finance, in Euro umgerechnet.</p></div>
     </div>
-    <div class="ph sec"><h3>Kennzahlen</h3></div>
-    <div class="kpis" id="k-k"></div>
-    <div class="panel"><div class="ph"><h3>Rückschläge vom Höchststand</h3><span class="small">Drawdown in %</span></div><div class="fig" style="min-height:240px"><svg id="k-dd" role="img" aria-label="Drawdown-Verlauf"></svg></div></div>
-    <details class="prof"><summary>Für Profis</summary><div class="prof-b"><div class="kpis" id="k-p"></div></div></details>
+
+    <!-- 3. Wie lief es bisher? -->
+    <div class="q"><span class="q-n">3</span><h3>Wie lief es bisher?</h3></div>
+    <div class="two hist2">
+      <div class="panel"><div class="ph"><h3>Wertverlauf</h3><span class="small">Zwei Jahre, in Euro</span></div><p class="small">Dein Depot im Vergleich zum S&amp;P 500 mit gleichem Startwert.</p><div class="fig"><svg id="o-eq" role="img" aria-label="Wertverlauf Portfolio und S&amp;P 500"></svg></div></div>
+      <div class="panel"><div class="ph"><h3>Rückschläge vom Höchststand</h3><span class="small">in %</span></div><p class="small">Wie weit dein Depot zwischendurch unter seinem bisherigen Höchststand lag.</p><div class="fig"><svg id="k-dd" role="img" aria-label="Drawdown-Verlauf"></svg></div></div>
+    </div>
+
+    <!-- 4. Was könnte ich ändern? -->
+    <div class="q"><span class="q-n">4</span><h3>Was könnte ich ändern?</h3><span class="small">die drei Hebel mit der größten Wirkung</span></div>
+    <div class="lvs" id="o-lv"></div>
     <p class="small disc">Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.</p>
+
+    <details class="prof"><summary>Für Profis: Kennzahlen</summary><div class="prof-b"><div class="kpis" id="k-k"></div><div class="kpis" id="k-p"></div></div></details>
   </section>
 
   <section class="page" data-page="risiko" hidden>

@@ -544,3 +544,23 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .demo-cta .btn{width:100%}
 @media(max-width:900px){.acct{flex:none}.acct-b{padding:2px;width:auto}.acct-m{left:auto;right:0;bottom:auto;top:calc(100% + 6px);width:220px}.demo-cta{padding:0;border:0;background:none}.demo-cta .btn{width:auto}}
 @media(max-width:900px){.side{overflow:visible}}
+
+/* ---------- Portfolio nach Fragen geordnet ---------- */
+.q{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:22px}
+.q:first-child{margin-top:0}
+.q h3{font-size:clamp(24px,2.4vw,30px)}
+.q .small,.q .btn{margin-left:auto}
+.q-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--on);font:600 13px Manrope,sans-serif}
+.sri::before{display:none}
+.sri-s{display:inline-flex;gap:2px}
+.sri-s i{width:6px;height:12px;border-radius:2px;background:var(--sf2)}
+.sri-s i.on{background:var(--c)}
+.mn-l{font-size:13px;font-weight:600;color:var(--mut);text-transform:none}
+.mn b{font-size:clamp(30px,3vw,40px)}
+.mn>span:last-child{color:var(--ink)}
+.lv-e.good b{color:var(--t)}
+.lv-e.bad b{color:var(--bad)}
+.hist2 .fig{min-height:260px}
+.hist2 .panel{display:grid;gap:8px;align-content:start}
+.hist2 .panel>.small{margin:0}
+@media(max-width:600px){.q .small,.q .btn{margin-left:0}}

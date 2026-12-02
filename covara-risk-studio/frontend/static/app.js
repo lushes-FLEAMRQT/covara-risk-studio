@@ -128,7 +128,7 @@ const hName=()=>({1:'1 Tag',10:'10 Tage',21:'1 Monat'}[S.h]);
 function renderRisk(){
  for(const [id,v,x] of [['#sc-c',String(S.conf),'#sc-cx'],['#sc-h',String(S.h),'#sc-hx']]){let txt='';
   $$(id+' button').forEach(b=>{const on=b.dataset.v===v;b.setAttribute('aria-pressed',on);if(on)txt=b.dataset.x});$(x).textContent=txt}
- $('#gr').textContent=`${pc(S.conf)} · ${hName()}`;
+ {const N=Math.round(1/(1-S.conf));$('#gr').textContent={1:`schlimmster Tag von ${N}`,10:`schlimmste 2 Wochen von ${N}`,21:`schlimmster Monat von ${N}`}[S.h]}
  $('#sc-now').innerHTML=D?`<span>Beispiel mit deinem Depot</span><b>${eur(D.his.v)}</b><span>Mit ${pc(S.conf)} Sicherheit verlierst du ${hT()} nicht mehr als diesen Betrag. ${D.mean.f} wird es mehr, dann im Schnitt ${eur(D.his.e)}.</span>`:'<span>Noch kein Depot geladen. Mit einem Depot steht hier ein Beispiel mit echten Zahlen.</span>'}
 
 /* ---------- Rechnen ---------- */
@@ -178,6 +178,9 @@ function lossYear(p){const X=Math.round(1/p);return p>=.5?'In mehr als jedem zwe
 function meaning(d){return{f:cap(often(S.conf,S.h)),ly:lossYear(d.lossP),per:{1:'an solchen schlechten Tagen',10:'in solchen schlechten Zeiträumen',21:'in solchen schlechten Monaten'}[S.h]}}
 /* ---------- Hebel: alle Kandidaten mit Wirkung in Euro, die drei größten werden gezeigt ---------- */
 const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
+/* Änderung des VaR in Worten: weniger = besser (grün), mehr = schlechter (rot) */
+const chg=dv=>dv<0?{ev:`${eur(-dv)} weniger`,tone:'good'}:{ev:`${eur(dv)} mehr`,tone:'bad'};
+const vl=()=>`${hBad()} (VaR)`;
 function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k]);
  /* Klumpen: größte Differenz Risikoanteil − Gewicht */
  let k=-1,best=0;d.rk.share.forEach((s,j)=>{const x=s-d.w[j];if(s>1.3*d.w[j]&&s>.12&&x>best){best=x;k=j}});
@@ -185,29 +188,29 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
  if(k>=0){const x=Math.round(d.w[k]*2/3*100)/100,dv=pvar(d,rew(d.w,k,x)).v-d.pv0;
   L.push({ic:'klumpen',c:'--bad',tag:'Klumpen',imp:Math.abs(dv),h:`${nm(k)} treibt dein Risiko.`,
    t:`${pc(d.rk.share[k],0)} deines Risikos kommen von einer Aktie mit nur ${pc(d.w[k],0)} Gewicht.`,
-   el:`Gewicht ${pc(d.w[k],0)} → ${pc(x,0)}`,ev:`VaR ${sg(dv)}`,b:'Ausprobieren',
+   el:`Gewicht ${pc(d.w[k],0)} → ${pc(x,0)}: ${vl()}`,...chg(dv),b:'Ausprobieren',
    go:()=>{S.wi=k;S.wx=x;S.wauto=false;save();renderAll();go('risiko','r-aktien')}})}
  /* Streuung: 5 weitere gleich gewichtete Aktien senken die firmenspezifische Varianz um n/(n+5) */
  if(d.f&&d.f.idio>.15){const q=n/(n+5),v=d.rk.v,nv=v-d.f.idio*v*(1-q),ni=d.f.idio*q*v/nv,mu=d.w.reduce((a,x,j)=>a+x*d.mus[j],0),dv=d.V*(d.z*Math.sqrt(nv)*sh-mu*S.h)-d.pv0;
   L.push({ic:'streu',c:'--warn',tag:'Streuung',imp:Math.abs(dv),h:'Viel Risiko hängt an einzelnen Firmen.',
    t:`Ein großer Teil der Schwankung kommt nicht vom Markt, sondern von einzelnen Firmen. Mit mehr Aktien gleicht sich das teilweise aus, der VaR sänke um etwa ${eur(-dv)}.`,
-   el:'5 Aktien mehr, gleich gewichtet · firmenspezifischer Anteil',ev:`${pc(d.f.idio,0)} → ${pc(ni,0)}`,b:'Ausprobieren',go:()=>go('depot')})}
+   el:`5 Aktien mehr, gleich gewichtet: ${vl()}`,...chg(dv),b:'Depot ändern',go:()=>go('depot')})}
  /* Stil: Faktor mit |t| ≥ 2 und größtem |Beta|, Wirkung = |Beta| × 10 % × Depotwert */
  const sig=d.f?d.f.st.filter(x=>x.k!=='MKT'&&Math.abs(x.t)>=2).sort((a,b)=>Math.abs(b.b)-Math.abs(a.b)):[];
  if(sig[0]){const f=sig[0],tl=f.b>0?f.p:f.m,e=Math.abs(f.b)*.1*d.V;
   L.push({ic:'stil',c:'--g',tag:'Stil',imp:e,h:`Du setzt auf ${tl.t}.`,t:`Laufen ${tl.g} 10 % schlechter als ${tl.o}, kostet dich das spürbar Geld.`,
-   el:`wenn ${tl.g} 10 % zurückfallen`,ev:`≈ −${eur(e)}`,b:'Szenario ansehen',go:()=>go('risiko','r-faktoren')})}
+   el:`wenn ${tl.g} 10 % zurückfallen`,ev:`≈ ${eur(e)} Verlust`,tone:'bad',b:'Szenario ansehen',go:()=>go('risiko','r-faktoren')})}
  /* Sektor: größter Sektor über 35 %, Wirkung wenn er auf 25 % sinkt */
  const ts=Object.entries(d.sec).filter(e=>e[0]!=='ETF/Fonds'&&e[0]!=='Sonstige').sort((a,b)=>b[1]-a[1])[0];
  if(ts&&ts[1]>.35&&ts[1]<.99){const [sn,s]=ts,w2=d.w.map((x,j)=>d.sect[j]===sn?x*.25/s:x*.75/(1-s)),dv=pvar(d,w2).v-d.pv0,can=SECT.includes(sn);
   L.push({ic:'sektor',c:'--warn',tag:'Sektor',imp:Math.abs(dv),h:`Dein Depot hängt stark an ${esc(sn)}.`,
-   t:'Gerät diese Branche unter Druck, trifft es einen großen Teil deines Geldes auf einmal.',el:`${esc(sn)} ${pc(s,0)} → 25 %`,ev:`VaR ${sg(dv)}`,
+   t:'Gerät diese Branche unter Druck, trifft es einen großen Teil deines Geldes auf einmal.',el:`${esc(sn)} ${pc(s,0)} → 25 %: ${vl()}`,...chg(dv),
    b:can?'Szenario ansehen':null,go:can?()=>{S.cs=sn;S.cx=-.2;$('#cs').value=sn;$('#cx').value=-.2;save();renderCustom();go('stress','s-own')}:null})}
  /* Unruhige Phase: Risiko-Wetter der nächsten Woche, Wirkung = VaR 1 Woche (Prognose) − VaR 1 Woche (normal) */
  const wk=d.w2.hz[1],wdv=d.w2.var5-d.w2.norm5;
  if(wk.lv>=2)L.push({ic:'vola',c:WL[wk.lv].c,tag:'Wetter',imp:Math.abs(wdv),h:'Eine unruhige Phase steht an.',
   t:`Das Risiko-Wetter für die nächste Woche: ${WL[wk.lv].n}. Größere Verluste sind dann wahrscheinlicher als sonst.`,
-  el:'VaR für eine Woche gegenüber normal',ev:sg(wdv),b:'Risiko-Wetter ansehen',go:()=>go('vola')});
+  el:'Schlechte Woche (VaR) gegenüber normal',...chg(wdv),b:'Risiko-Wetter ansehen',go:()=>go('vola')});
  /* weniger als drei Kandidaten: mit positiven Punkten auffüllen */
  const top=L.sort((a,b)=>b.imp-a.imp).slice(0,3),has=t=>top.some(x=>x.tag===t),nS=Object.keys(d.sec).length,ok=(h,t)=>({ic:'gut',c:'--t',tag:'Gut',h,t});
  const good=[nS>=4&&!has('Sektor')&&ok(`Gut verteilt über ${nS} Sektoren.`,'Keine Branche bestimmt allein, wie es deinem Depot geht.'),
@@ -382,7 +385,7 @@ const ICON={klumpen:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3
  sektor:'<path d="M12 4a8 8 0 1 0 8 8h-8z"/><path d="M15 3.6A8 8 0 0 1 20.4 9H15z"/>',
  vola:'<path d="M3 13c2 0 2-5 4-5s2 9 4 9 2-12 4-12 2 8 3 8h3"/>',gut:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 const lvHtml=(l,i)=>`<article class="lv" style="--c:var(${l.c})"><div class="lv-h"><span class="lv-i" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[l.ic]}</svg></span><span class="lv-t">${l.tag}</span></div>
- <h3>${l.h}</h3><p>${l.t}</p>${l.ev?`<div class="lv-e"><span class="small">${l.el}</span><b>${l.ev}</b></div>`:'<span></span>'}${l.b?`<button type="button" class="btn gh sm" data-lv="${i}">${l.b}</button>`:'<span></span>'}</article>`;
+ <h3>${l.h}</h3><p>${l.t}</p>${l.ev?`<div class="lv-e ${l.tone||''}"><span class="small">${l.el}</span><b>${l.ev}</b></div>`:'<span></span>'}${l.b?`<button type="button" class="btn gh sm" data-lv="${i}">${l.b}</button>`:'<span></span>'}</article>`;
 function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>esc(d.tks[k]);
  /* Urteil mit Maßstab: S&P-500-ETF in gleicher Höhe */
  const r=d.ratio,lvl=r<.9?['--t','Ruhiger als der Markt']:r<1.15?['--n','Etwa wie der Markt']:r<1.4?['--warn','Erhöhtes Risiko']:['--bad','Hohes Risiko'],rd=x=>pc(Math.round(x*20)/20,0);
@@ -396,12 +399,13 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  /* drei wichtigste Punkte */
  $('#o-lv').innerHTML=d.levers.map(lvHtml).join('');
  /* Übersetzung */
- $('#o-mh').textContent='in Alltagssprache';
- $('#o-m').innerHTML=[[d.mean.f,`verlierst du ${hT()} mehr als ${eur(d.his.v)}.`],[`Im Schnitt ${eur(d.his.e)}`,`sind es ${d.mean.per}.`],[d.mean.ly,'endest du nach zwölf Monaten im Minus.']]
-  .map(([a,b])=>`<div class="mn"><b>${a}</b><span>${b}</span></div>`).join('');
+ $('#o-m').innerHTML=[[`${hBad()} (VaR)`,eur(d.his.v),`${d.mean.f} verlierst du ${hT()} mehr als diesen Betrag.`],
+  ['Wenn es so kommt (Expected Shortfall)',eur(d.his.e),`So viel verlierst du im Schnitt ${d.mean.per}.`],
+  ['Jahr mit Verlust',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`]]
+  .map(([l,v,t])=>`<div class="mn"><span class="mn-l">${l}</span><b>${v}</b><span>${t}</span></div>`).join('');
  const sri=SRI(d.volA);
- $('#o-sc').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i+1===sri?'on':''}" style="${i+1===sri?`background:color-mix(in srgb,var(--bad) ${Math.round(i/6*100)}%,var(--t))`:''}">${i+1}</i>`).join('');
- $('#o-sct').textContent=`Dein Depot liegt in Klasse ${sri}: ${SRIN[sri]}.`;
+ $('#o-sri').innerHTML=`<span class="sri-s" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}"></i>`).join('')}</span>Risikoklasse ${sri} von 7: ${SRIN[sri]}`;
+ $('#o-sri').style.setProperty('--c',`color-mix(in srgb,var(--bad) ${Math.round((sri-1)/6*100)}%,var(--t))`);
  /* Positionen */
  $('#p-h').textContent='sortiert nach Wert';
  const k2=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
