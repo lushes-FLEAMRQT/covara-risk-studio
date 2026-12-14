@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import secrets
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -20,8 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .data import MACRO, UNIVERSE, DataError, events, history, random_tickers, resolve, search_names
-from . import auth, gemini
+from .data import MACRO, UNIVERSE, DataError, events, history, long_returns, random_tickers, resolve, search_names
+from . import auth, backtest, gemini
 from .importer import FIELDS, ReadError, guess, load, positions
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
@@ -184,6 +185,46 @@ def api_macro(request: Request):
     """Fed-Zinsentscheide (FOMC) und US-Inflationsdaten (CPI) aus den offiziellen Kalendern."""
     need_login(request)
     return MACRO
+
+
+class BacktestIn(BaseModel):
+    tickers: list[str] = Field(min_length=2, max_length=40)
+    weights: list[float] = Field(min_length=2, max_length=40)
+
+
+BT_CACHE: dict[str, tuple[float, dict]] = {}
+BT_TTL = 6 * 3600
+BT_MIN_TEST = 250        # mindestens ein Jahr Prüftage
+
+
+def run_backtest(tickers: list[str], weights: list[float]) -> dict:
+    """Fünf Jahre Kurse laden und alle Methoden rollierend prüfen. Ergebnis 6 Stunden im Speicher."""
+    if len(tickers) != len(weights) or any(not (w >= 0) for w in weights) or sum(weights) <= 0:
+        raise DataError("Ungültige Gewichte.")
+    tot = sum(weights)
+    w = [x / tot for x in weights]
+    key = json.dumps([[t, round(x, 4)] for t, x in sorted(zip(tickers, w))])
+    hit = BT_CACHE.get(key)
+    if hit and time.time() - hit[0] < BT_TTL:
+        return hit[1]
+    data = long_returns(tickers)
+    X = data["returns"]
+    T = len(X)
+    window = backtest.WINDOW if T >= backtest.WINDOW + BT_MIN_TEST else 250
+    if T < window + BT_MIN_TEST:
+        short = ", ".join(f"{x['name']} (seit {x['since'][:7]})" for x in data["limited_by"]) or "einige Positionen"
+        raise DataError(f"Für den Backtest braucht Covara mindestens zwei Jahre gemeinsame Kurse. Zu kurz: {short}.")
+    out = backtest.run(X, w, data["dates"], window=window)
+    out["limited_by"] = data["limited_by"]
+    BT_CACHE[key] = (time.time(), out)
+    return out
+
+
+@app.post("/api/backtest")
+def api_backtest(body: BacktestIn, request: Request):
+    """VaR-Backtesting: alle fünf Methoden an bis zu fünf Jahren Vergangenheit, Kupiec, Christoffersen, Ampel."""
+    need_login(request)
+    return yahoo(lambda: run_backtest(body.tickers, body.weights))
 
 
 class ResolveItem(BaseModel):

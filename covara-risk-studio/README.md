@@ -32,6 +32,7 @@ API-Endpunkte (alle außer Login brauchen die Demo-Sitzung):
 | `POST /api/history` | Tagesrenditen in Euro, S&P 500, Faktor-ETFs; zusätzlich `vix: {dates, level}` (^VIX auf die Handelstage gelegt) oder `null` |
 | `POST /api/events` | `{tickers: [...]}` → je Ticker `{past: [...], next: [...]}`: vergangene Quartalszahlen-Termine und die der nächsten 95 Tage (Yahoo Finance, 12 Stunden Cache, Fehler ergeben leere Listen) |
 | `GET /api/macro` | Fed-Zinsentscheide und US-Inflationsdaten aus `backend/data/macro_events.json` |
+| `POST /api/backtest` | `{tickers, weights}` → VaR-Backtesting aller fünf Methoden über bis zu fünf Jahre (siehe unten), 6 Stunden Cache |
 
 Bereiche im Studio (Hash in der Adresse):
 
@@ -42,6 +43,7 @@ Bereiche im Studio (Hash in der Adresse):
 | `#risiko` | Risiko | drei Abschnitte: Verlust (VaR, ES, Histogramm), Aktien (Risikobeiträge, Was-wäre-wenn), Faktoren (Stil-Profil, Euro-Wirkung je Faktor) |
 | `#vola` | Risiko-Wetter | Wetter für heute, 1 Woche, 1 Monat, 3 Monate; Schwankung mit Prognose-Fächer und Terminen; was kommt; Sturmtreiber; Markt gegen Modell (VIX); Trefferquote; VaR mit Prognose |
 | `#stress` | Stresstests | vier historische Krisen gegen einen S&P-500-ETF, eigenes Szenario |
+| `#modell` | Modell-Check | Backtesting: Ausreißer je Methode gegen die Erwartung, Urteil, Ampel, Verlauf mit VaR-Linie; Teststatistiken unter „Für Profis“ |
 | `#einstellungen` | Einstellungen | Sicherheit und Zeitraum der Risikomessung, Farbmodus |
 
 Jede Seite folgt demselben Muster: Urteil mit Maßstab, Übersetzung in Alltagssprache, Hebel mit Wirkung in Euro.
@@ -93,6 +95,13 @@ unter „Für Profis“. Alte Links funktionieren weiter: `#uebersicht` und `#ke
     „wie zuletzt“ (20-Tage-Schwankung).
   - Datenquellen: Quartalszahlen von Yahoo Finance; Fed-Termine von federalreserve.gov (FOMC-Kalender, zweiter
     Sitzungstag); CPI-Termine von bls.gov (Release-Kalender); VIX (^VIX) von Yahoo Finance.
+- **Modell-Check / Backtesting** (`backend/backtest.py`, nur numpy): lädt fünf Jahre Kurse in Euro (`data.long_returns`),
+  schätzt für jeden Prüftag den 1-Tages-VaR nur mit den 500 Handelstagen davor (rollierend, Gewichte von heute) und zählt
+  Überschreitungen. Methoden: historisch, Normalverteilung, Monte Carlo (multivariat normal), Cornish-Fisher und GJR-GARCH(1,1)
+  mit gefilterter historischer Simulation (Parameter alle 21 Tage neu geschätzt). Tests: Kupiec (Anzahl), Christoffersen
+  (Unabhängigkeit), bedingte Abdeckung, Basler Ampel (Binomial, grün < 95 %, gelb < 99,99 %). Urteil: Kupiec auf 5 % →
+  „Trifft“, „Unterschätzt“ (zu viele Ausreißer) oder „Zu vorsichtig“ (zu wenige); „Trifft knapp“ bei gelber Ampel oder gehäuften
+  Ausreißern. Mit kürzerer Historie schätzt Covara mit 250 Tagen; unter zwei Jahren gemeinsamer Kurse gibt es eine Meldung.
 - **Stresstests**: Beta × Marktbewegung + geschätzter Sektoraufschlag; der ETF verliert genau die Marktbewegung.
 - **Depot-Import** (`backend/importer.py`, `POST /api/import`): liest CSV (Trennzeichen `;` `,` Tab) und Excel (.xlsx),
   sucht die Kopfzeile in den ersten 15 Zeilen und erkennt Name, ISIN, Ticker und Stückzahl an typischen Überschriften
@@ -113,6 +122,17 @@ unter „Für Profis“. Alte Links funktionieren weiter: `#uebersicht` und `#ke
 - Der Trailer auf der Startseite nutzt ein festes Beispielportfolio mit simulierten Kursen.
 
 Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.
+
+## Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+Prüft den Import (CSV/Excel, Zahlenformate, Fehlermeldungen), die API (Login-Schutz, Import ohne Netz), den
+Backtesting-Rechenkern (bekannte Werte: Basler Ampel, Kupiec von Hand, simulierte Daten) und mit Node den Rechenkern im
+Browser (`frontend/static/core.js`). Kein Test braucht Internet.
 
 ## Schlüssel und Einstellungen (.env)
 

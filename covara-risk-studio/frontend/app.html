@@ -21,6 +21,7 @@
     <a href="#risiko"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 20c2-9 4-14 7-14s5 5 7 14"/><path d="M8 20v-4"/></svg>Risiko</a>
     <a href="#vola"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.5v1.2M2.5 8.5h1.2M4.3 4.3l.9.9M12.7 4.3l-.9.9"/><path d="M8 20h9.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.4-.8A4 4 0 0 0 8 20z"/></svg>Risiko-Wetter</a>
     <a href="#stress"><svg viewBox="0 0 24 24"><path d="M3 5l6 8 4-4 8 11"/></svg>Stresstests</a>
+    <a href="#modell"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Modell-Check</a>
     <a href="#einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Einstellungen</a>
   </nav>
   <div class="sfoot">
@@ -200,6 +201,31 @@
         <div class="kpis" id="s-o"></div></div>
     </div>
     <p class="small">Vereinfachtes Modell: Aktienrendite = Beta × Marktbewegung + Sektoraufschlag. Beta aus echten Kursen geschätzt, Marktbewegungen gerundet (S&amp;P 500, Hoch bis Tief), Sektoraufschläge geschätzt.</p>
+  </section>
+
+  <section class="page" data-page="modell" hidden>
+    <h2 class="find" id="c-h">Stimmen Covaras Risikozahlen?</h2>
+    <p class="lead" id="c-l">Covara prüft jede Methode an der Vergangenheit deines Depots.</p>
+    <ol class="steps">
+      <li><b>Schätzen</b><span>Für jeden Tag der letzten drei Jahre schätzt Covara den schlechten Tag (VaR), nur mit den zwei Jahren davor, wie damals möglich.</span></li>
+      <li><b>Vergleichen</b><span>War der echte Verlust an diesem Tag größer, ist das ein Ausreißer.</span></li>
+      <li><b>Zählen</b><span>Bei <b id="c-s1">99 %</b> Sicherheit sind etwa <b id="c-s2">1 von 100</b> Tagen Ausreißer normal. Viel mehr heißt: Risiko unterschätzt. Viel weniger: zu vorsichtig.</span></li>
+    </ol>
+    <div class="ph"><span class="lbl" id="c-cl">Sicherheit</span><div class="seg" id="c-c" role="group" aria-labelledby="c-cl"><button type="button" data-v="0.95" aria-pressed="false">95 %</button><button type="button" data-v="0.975" aria-pressed="false">97,5 %</button><button type="button" data-v="0.99" aria-pressed="false">99 %</button></div></div>
+    <div class="loading" id="c-load" aria-live="polite"><h3 id="c-lh">Covara prüft die Methoden …</h3><p class="mut" id="c-lp">Lädt fünf Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.</p><button class="btn" id="c-retry" type="button" hidden>Erneut versuchen</button></div>
+    <div id="c-body" hidden>
+      <div class="cms" id="c-m"></div>
+      <div class="panel">
+        <div class="ph"><h3 id="c-gt">Verluste und VaR</h3><span class="small" id="c-gs"></span></div>
+        <div class="lgd" aria-hidden="true"><span><i class="lg-l"></i>Geschätzter schlechter Tag (VaR)</span><span><i class="lg-d"></i>Verlust des Tages</span><span><i class="lg-d neg"></i>Ausreißer: Verlust größer als VaR</span></div>
+        <div class="fig"><svg id="c-g" tabindex="0" role="img" aria-label="Tägliche Verluste und geschätzter VaR, Ausreißer rot markiert"></svg></div>
+        <p class="small" id="c-note"></p>
+      </div>
+      <details class="prof"><summary>Für Profis: Teststatistiken</summary><div class="prof-b">
+        <div class="scroll"><table class="tbl" id="c-t"></table></div>
+        <p class="small">Rollierender 1-Tages-VaR, Schätzfenster <span id="c-w">500</span> Handelstage, Gewichte von heute. Kupiec (1995): Anzahl der Überschreitungen (LR<sub>uc</sub>, χ² mit 1 Freiheitsgrad). Christoffersen (1998): Unabhängigkeit, Überschreitungen an Folgetagen (LR<sub>ind</sub>, χ²₁); bedingte Abdeckung LR<sub>cc</sub> = LR<sub>uc</sub> + LR<sub>ind</sub> (χ²₂). Ampel nach Basler Ausschuss (1996): Binomialwahrscheinlichkeit der Überschreitungen unter 95 % grün, unter 99,99 % gelb, sonst rot. Signifikanzniveau 5 %. GARCH: GJR-GARCH(1,1) mit gefilterter historischer Simulation, Parameter alle 21 Tage neu geschätzt.</p>
+      </div></details>
+    </div>
   </section>
 
   <section class="page" data-page="einstellungen" hidden>

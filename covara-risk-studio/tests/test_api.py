@@ -53,3 +53,21 @@ def test_import_fehler_verstaendlich(demo):
     r = demo.post("/api/import", files={"files": ("alt.xls", b"x", "application/vnd.ms-excel")})
     assert r.status_code == 422 and "xlsx" in r.json()["detail"]
 
+
+def test_yahoo_fehlschlag_wird_nicht_gemerkt(monkeypatch):
+    """Ein kurzer Yahoo-Ausfall darf die App nicht stundenlang lahmlegen."""
+    import pandas as pd
+    from backend import data
+    calls = []
+
+    def fake_download(todo, **kw):
+        calls.append(list(todo))
+        if len(calls) == 1:
+            return pd.DataFrame()                       # erster Versuch: Yahoo liefert nichts
+        idx = pd.date_range("2025-01-01", periods=3)
+        return pd.DataFrame({("Close", "ZZTEST"): [1.0, 2.0, 3.0]}, index=idx)
+
+    monkeypatch.setattr(data.yf, "download", fake_download)
+    assert data._closes(["ZZTEST"], "test")["ZZTEST"] is None
+    assert data._closes(["ZZTEST"], "test")["ZZTEST"] is not None   # zweiter Versuch fragt wirklich neu
+    assert len(calls) == 2

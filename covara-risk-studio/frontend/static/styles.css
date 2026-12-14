@@ -571,3 +571,24 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .lg-b.neg{background:var(--bad)}
 .lg-m{width:3px;height:16px;border-radius:2px;background:var(--g)}
 .lgd-t{margin:0}
+
+/* Modell-Check (Backtesting) */
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:12px;counter-reset:st}
+.steps li{counter-increment:st;display:grid;gap:4px;align-content:start;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;font-size:14px;color:var(--mut)}
+.steps li>b{color:var(--ink);font-size:15px}
+.steps li>b::before{content:counter(st) ". "}
+.cms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:12px}
+.cm{text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;display:grid;gap:6px;align-content:start;cursor:pointer;color:var(--ink);font:inherit}
+.cm[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cm .cm-n{font-weight:600}
+.cm b{font:400 32px/1.05 "Instrument Serif",Georgia,serif;white-space:nowrap}
+.cm span{font-size:13px;color:var(--mut)}
+.cm .amp{font-size:12px;padding:4px 10px 4px 8px}
+.cm .badge{justify-self:start;background:var(--c);color:#fff}
+.lg-l{width:22px;height:0;border-top:2px solid var(--ink)}
+.lg-d{width:4px;height:14px;border-radius:1px;background:var(--n)}
+.lg-d.neg{background:var(--bad)}
+#c-load{padding:24px 0}
+#c-load h3{font-size:28px}
+#c-body{display:grid;gap:20px}
+#c-body[hidden]{display:none}

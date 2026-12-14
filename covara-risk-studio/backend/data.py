@@ -19,6 +19,7 @@ import yfinance as yf
 
 CACHE_TTL = 6 * 3600
 PERIOD = "2y"            # zwei Jahre Tageskurse
+LONG = "5y"              # fünf Jahre nur für das Backtesting (mehr Prüftage)
 MIN_DAYS = 400           # Aktie braucht fast volle zwei Jahre Historie
 MARKET = "^GSPC"         # S&P 500 als Markt (für Beta, Wertverlauf, Backtest)
 FX = "EURUSD=X"          # US-Dollar je Euro
@@ -33,7 +34,7 @@ FACTOR_ETFS = ["IWM", "IVE", "IVW", "MTUM", "QUAL", "USMV"]
 UNIVERSE: list[dict] = json.loads((Path(__file__).parent / "data" / "sp500.json").read_text())
 BY_TK = {u["tk"]: u for u in UNIVERSE}
 
-_cache: dict[str, tuple[float, pd.Series | None]] = {}
+_cache: dict[tuple[str, str], tuple[float, pd.Series | None]] = {}   # (Zeitraum, Symbol) → Kurse
 _meta: dict[str, tuple[float, dict]] = {}
 _events: dict[str, tuple[float, dict]] = {}
 MACRO: list[dict] = json.loads((Path(__file__).parent / "data" / "macro_events.json").read_text())
@@ -56,14 +57,14 @@ class DataError(Exception):
     """Fehler, die dem Nutzer direkt angezeigt werden können."""
 
 
-def _closes(symbols: list[str]) -> dict[str, pd.Series | None]:
+def _closes(symbols: list[str], period: str = PERIOD) -> dict[str, pd.Series | None]:
     """Schlusskurse je Symbol; fehlende werden in einem Rutsch von Yahoo geladen."""
     now = time.time()
     with _lock:
-        have = {s: v for s, (t, v) in _cache.items() if s in symbols and now - t < CACHE_TTL}
+        have = {s: v for (p, s), (t, v) in _cache.items() if p == period and s in symbols and now - t < CACHE_TTL}
     todo = [s for s in symbols if s not in have]
     if todo:
-        df = yf.download(todo, period=PERIOD, interval="1d", auto_adjust=True,
+        df = yf.download(todo, period=period, interval="1d", auto_adjust=True,
                          progress=False, threads=True, group_by="column")
         close = None
         if df is not None and not df.empty:
@@ -75,7 +76,8 @@ def _closes(symbols: list[str]) -> dict[str, pd.Series | None]:
                     ser = close[s].dropna().astype(float)
                     if ser.empty:
                         ser = None
-                _cache[s] = (now, ser)
+                if ser is not None:            # Fehlschläge nicht merken: beim nächsten Aufruf neu fragen
+                    _cache[(period, s)] = (now, ser)
                 have[s] = ser
     return have
 
@@ -228,6 +230,40 @@ def history(tickers: list[str]) -> dict:
         "returns": [r6(ret[t]) for t in tickers],
         "factors": factors,                                               # Tagesrenditen der Faktor-ETFs in Euro
         "vix": vix,                                                       # None, wenn Yahoo keinen VIX liefert
+    }
+
+
+def long_returns(tickers: list[str]) -> dict:
+    """Tagesrenditen in Euro über fünf Jahre für das Backtesting.
+
+    Gemeinsamer Zeitraum aller Positionen: Die Aktie mit der kürzesten Historie bestimmt den Start
+    (limited_by), damit an jedem Prüftag das ganze Depot echte Kurse hat.
+    """
+    tickers = [norm(t) for t in tickers if t and t.strip()]
+    info = meta(tickers)
+    nocur = [t for t in tickers if not info[t]["currency"]]
+    if nocur:
+        raise DataError("Yahoo Finance liefert gerade keine Währung für: " + ", ".join(nocur) + ". Bitte gleich noch einmal laden.")
+    fxp = _fx_pairs({info[t]["currency"] for t in tickers} | {"USD"})
+    px = _closes(tickers + list(set(fxp.values())), LONG)
+    fx = {c: px.get(p) for c, p in fxp.items()}
+    gone = [t for t in tickers if px.get(t) is None]
+    if gone:
+        raise DataError("Keine Kurse bei Yahoo Finance für: " + ", ".join(gone) + ".")
+    bad_fx = sorted({c for c in fx if fx[c] is None and any(info[t]["currency"] == c for t in tickers)})
+    if bad_fx:
+        raise DataError("Kein Wechselkurs bei Yahoo Finance für: " + ", ".join(bad_fx) + ".")
+    eur = {t: _to_eur(px[t], info[t]["currency"], fx) for t in tickers}
+    first = {t: eur[t].index[0] for t in tickers}
+    latest = max(first.values())
+    limited = [t for t in tickers if first[t] == latest] if latest > min(first.values()) + pd.Timedelta(days=30) else []
+    frame = pd.DataFrame(eur).sort_index().ffill().dropna(how="any")
+    ret = frame.pct_change().dropna(how="any")
+    return {
+        "tickers": tickers,
+        "dates": [d.date().isoformat() for d in ret.index],
+        "returns": ret[tickers].to_numpy(),
+        "limited_by": [{"ticker": t, "name": info[t]["name"], "since": first[t].date().isoformat()} for t in limited],
     }
 
 

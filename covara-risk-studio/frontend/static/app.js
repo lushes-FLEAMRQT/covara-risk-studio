@@ -2,7 +2,7 @@
 (() => {
 const {$,$$,esc,rng,gen,Phi,phi,Pinv,chol,mean,sd,qu,es,covM,risk,SC,shock,eur,ek,pc,nf,nice,histSvg,rowsHtml}=CV;
 const SQ=Math.sqrt(252);
-const PAGES={depot:'Depot laden',portfolio:'Portfolio',risiko:'Risiko',vola:'Risiko-Wetter',stress:'Stresstests',einstellungen:'Einstellungen'};
+const PAGES={depot:'Depot laden',portfolio:'Portfolio',risiko:'Risiko',vola:'Risiko-Wetter',stress:'Stresstests',modell:'Modell-Check',einstellungen:'Einstellungen'};
 /* alte Links landen auf den zusammengelegten Seiten; #beitraege und #faktoren springen dort zum Abschnitt */
 const ALIAS={uebersicht:'portfolio',kennzahlen:'portfolio',beitraege:'risiko',faktoren:'risiko'};
 const ALIAS_AT={beitraege:'r-aktien',faktoren:'r-faktoren'};
@@ -94,7 +94,7 @@ function bind(){
  $('#cs').innerHTML=SECT.map(s=>`<option>${esc(s)}</option>`).join('');$('#cm').value=S.cm;$('#cs').value=S.cs;$('#cx').value=S.cx;
  $('#out').addEventListener('click',async()=>{clearTimeout(saveT);if(SB){await cloudSave().catch(()=>{});await SB.auth.signOut().catch(()=>{})}
   try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/'});
- bindAccount()}
+ bindAccount();bindCheck()}
 /* Einstellungen → Konto: Passwort ändern, Konto löschen */
 function bindAccount(){
  $('#who').textContent=ME.demo?'Demo-Zugang':ME.email;$('#acct-b').title=ME.demo?'Demo-Zugang':ME.email;
@@ -638,14 +638,84 @@ function renderStress(){if(!D)return;const d=D,V=d.V,res=SC.map(s=>shock(d.betas
  $('#s-r').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(d.tks[o.k])}</span>`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(r.per[o.k],0)}`})),mx)}
 function renderCustom(){if(!D)return;$('#cmo').textContent=pc(S.cm,0);$('#cxo').textContent=(S.cx>=0?'+':'')+pc(S.cx,0);const r=shock(D.betas,D.sect,D.w,S.cm,{[S.cs]:S.cx});
  $('#s-o').innerHTML=kpi('Portfolio',eur(r.p*D.V),pc(r.p,1))+kpi('Markt',pc(S.cm,0),`Beta ${nf(D.beta)}`)}
+/* ---------- Modell-Check: Backtesting (gerechnet auf dem Server, backend/backtest.py) ---------- */
+const BT={key:'',data:null,err:null,busy:false,conf:null,m:null};
+const VD={unterschaetzt:{t:'Unterschätzt',c:'--bad'},ueberschaetzt:{t:'Zu vorsichtig',c:'--g'},knapp:{t:'Trifft knapp',c:'--warn'},trifft:{t:'Trifft',c:'--t'}};
+const AMP={gruen:{t:'grün',c:'--t'},gelb:{t:'gelb',c:'--warn'},rot:{t:'rot',c:'--bad'}};
+const vdOf=m=>m.verdict!=='trifft'?m.verdict:(m.zone!=='gruen'||m.clustered)?'knapp':'trifft';
+const n1=v=>v.toLocaleString('de-DE',{maximumFractionDigits:1});
+const btKey=()=>D?D.tks.map((t,k)=>t+':'+D.w[k].toFixed(4)).join():'';
+async function loadBT(){const key=btKey();if(!key||BT.busy||(BT.key===key&&(BT.data||BT.err)))return;
+ BT.key=key;BT.data=null;BT.err=null;BT.busy=true;renderModel();
+ try{const r=await api('/api/backtest',{tickers:D.tks,weights:D.w});if(BT.key===key)BT.data=r}
+ catch(e){if(BT.key===key)BT.err=e.message}
+ finally{BT.busy=false;if(page()==='modell')renderModel()}}
+/* beste Methode: trifft ohne Einschränkung, Ausreißer am nächsten an der Erwartung, bei Gleichstand kleinerer Puffer */
+function btBest(L){const ok=L.filter(m=>vdOf(m)==='trifft');const pool=ok.length?ok:L.filter(m=>vdOf(m)==='knapp');
+ return pool.length?pool.slice().sort((a,b)=>Math.abs(a.x-a.expected)-Math.abs(b.x-b.expected)||a.avg-b.avg)[0]:null}
+function renderModel(){if(!D)return;if(BT.conf==null)BT.conf=S.conf;
+ const c=BT.conf,N=Math.round(1/(1-c));$$('#c-c button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===c));
+ $('#c-s1').textContent=pc(c);$('#c-s2').textContent=`1 von ${N}`;
+ const ld=!BT.data;$('#c-load').hidden=!ld;$('#c-body').hidden=ld;
+ if(ld){$('#c-retry').hidden=!BT.err;$('#c-lh').textContent=BT.err?'Der Modell-Check konnte nicht rechnen.':'Covara prüft die Methoden …';
+  $('#c-lp').textContent=BT.err||'Lädt fünf Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.';
+  $('#c-h').textContent='Stimmen Covaras Risikozahlen?';$('#c-l').textContent='Covara prüft jede Methode an der Vergangenheit deines Depots.';return}
+ const b=BT.data,L=b.levels[String(c)],n=b.dates.length,best=btBest(L),bad=L.filter(m=>m.verdict==='unterschaetzt'),careful=L.filter(m=>m.verdict==='ueberschaetzt');
+ if(!BT.m||!L.some(m=>m.key===BT.m))BT.m=best?best.key:'hist';
+ const yrs=n/252,span=`${mon(new Date(b.dates[0]+'T12:00:00'))} bis ${mon(new Date(b.dates[n-1]+'T12:00:00'))}`,names=a=>a.map(m=>m.name).join(', ').replace(/, ([^,]*)$/,' und $1');
+ $('#c-h').textContent=best?`${best.name} trifft dein Risiko am besten: ${best.x} Ausreißer, erwartet waren ${n1(best.expected)}.`:'Keine Methode hat dein Risiko in der Vergangenheit sauber getroffen.';
+ $('#c-l').innerHTML=`Geprüft an ${n.toLocaleString('de-DE')} Handelstagen (${span}, etwa ${n1(yrs)} Jahre). `+
+  (bad.length?`<b>Unterschätzt</b> haben ${esc(names(bad))}: mehr schlechte Tage als versprochen. `:'Keine Methode hat das Risiko unterschätzt. ')+
+  (careful.length?`Zu vorsichtig waren ${esc(names(careful))}. `:'')+
+  `Die Seite Risiko zeigt den historischen Wert, der hier als <b>${esc(VD[vdOf(L[0])].t.toLowerCase())}</b> abschneidet.`;
+ $('#c-m').innerHTML=L.map(m=>{const v=VD[vdOf(m)],a=AMP[m.zone];return`<button type="button" class="cm" data-m="${m.key}" aria-pressed="${m.key===BT.m}" style="--c:var(${v.c})">
+  <span class="cm-n">${esc(m.name)}</span><span class="badge">${v.t}</span><b>${m.x}</b>
+  <span>Ausreißer, erwartet ${n1(m.expected)}</span><span class="amp" style="--c:var(${a.c})">Ampel ${a.t}</span>${m.clustered?'<span>Ausreißer kommen gehäuft</span>':''}
+  <span>Ø Puffer ${pc(m.avg,2)} · ${eur(m.avg*D.V)}</span></button>`}).join('');
+ const sel=L.find(m=>m.key===BT.m);$('#c-gt').textContent=`${sel.name}: ${sel.x} Ausreißer in ${n.toLocaleString('de-DE')} Tagen`;
+ $('#c-gs').textContent=`in € bei heutigem Depotwert, ${pc(c)} Sicherheit`;
+ $('#c-w').textContent=b.window;
+ $('#c-note').textContent=[b.window<500?'Wegen kurzer Kurshistorie schätzt Covara hier mit einem Jahr statt zwei.':'',
+  b.limited_by.length?`Der Prüfzeitraum beginnt später, weil es Kurse für ${b.limited_by.map(x=>x.name).join(', ')} erst seit ${dDE(b.limited_by[0].since)} gibt.`:'',
+  'Gewichte von heute über den ganzen Zeitraum.'].filter(Boolean).join(' ');
+ const p4=x=>x<.0001?'< 0,0001':nf(x,4);
+ $('#c-t').innerHTML=`<thead><tr><th>Methode</th><th>Ausreißer</th><th>erwartet</th><th>Quote</th><th>LR<sub>uc</sub></th><th>p Kupiec</th><th>LR<sub>ind</sub></th><th>p Christoffersen</th><th>p bed. Abdeckung</th><th>Ampel</th><th>Ø VaR</th></tr></thead><tbody>`+
+  L.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.x}</td><td>${n1(m.expected)}</td><td>${pc(m.rate,2)}</td><td>${nf(m.kupiec.lr)}</td><td>${p4(m.kupiec.p)}</td><td>${nf(m.christoffersen.lr)}</td><td>${p4(m.christoffersen.p)}</td><td>${p4(m.cc.p)}</td><td>${AMP[m.zone].t}</td><td>${pc(m.avg,2)}</td></tr>`).join('')+'</tbody>';
+ checkSvg($('#c-g'))}
+/* Diagramm: Verlust je Tag (Balken, Gewinne nach unten) und VaR-Linie der gewählten Methode */
+function checkSvg(s){const W=s.clientWidth,H2=s.clientHeight;if(!W||!BT.data)return;vTip(s).hidden=true;const b=BT.data,L=b.levels[String(BT.conf)],m=L.find(x=>x.key===BT.m),V=D.V,n=b.dates.length,sm=W<520;
+ const mg={l:sm?58:72,r:12,t:12,b:30},iw=W-mg.l-mg.r,ih=H2-mg.t-mg.b,hit=new Set(m.hits);
+ let hi=0,lo=0;for(let i=0;i<n;i++){hi=Math.max(hi,b.loss[i],m.var[i]);lo=Math.min(lo,b.loss[i])}lo=Math.max(lo,-hi*.6);hi*=1.05;
+ const X=i=>mg.l+(i+.5)/n*iw,Y=v=>mg.t+(hi-Math.max(lo,v))/(hi-lo)*ih,bw=Math.max(1,iw/n*.7);
+ let o=nice(lo*V,hi*V,4).map(t=>`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(t/V)}" y2="${Y(t/V)}" stroke="var(--ln)"/><text x="${mg.l-8}" y="${Y(t/V)+4}" text-anchor="end">${ek(t)}</text>`).join('');
+ const xt=sm?[0,.5,1]:[0,.25,.5,.75,1];o+=xt.map(p=>{const i=Math.round(p*(n-1));return`<text x="${X(i)}" y="${H2-8}" text-anchor="${p===0?'start':p===1?'end':'middle'}">${mon(new Date(b.dates[i]+'T12:00:00'))}</text>`}).join('');
+ let pn='',pb='';for(let i=0;i<n;i++){const seg=`M${X(i).toFixed(1)} ${Y(0).toFixed(1)}V${Y(b.loss[i]).toFixed(1)}`;if(hit.has(i))pb+=seg;else pn+=seg}
+ o+=`<path d="${pn}" stroke="var(--n)" stroke-width="${bw.toFixed(1)}" opacity=".55"/><path d="${pb}" stroke="var(--bad)" stroke-width="${Math.max(2,bw).toFixed(1)}"/>`;
+ let pl='';for(let i=0;i<n;i++)pl+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(m.var[i]).toFixed(1);
+ o+=`<path d="${pl}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
+ o+=m.hits.map(i=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(b.loss[i]).toFixed(1)}" r="3" fill="var(--bad)"/>`).join('');
+ o+=`<line id="c-cur" y1="${mg.t}" y2="${mg.t+ih}" stroke="var(--ink)" stroke-dasharray="3 3" visibility="hidden"/>`;
+ s.innerHTML=o;s._m={X,n,mg,iw}}
+function checkTip(s,ev){const v=s._m;if(!v||!BT.data)return;const box=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-box.left;
+ const i=Math.max(0,Math.min(v.n-1,Math.floor((x-v.mg.l)/v.iw*v.n)));const b=BT.data,m=b.levels[String(BT.conf)].find(q=>q.key===BT.m),t=vTip(s),l=b.loss[i]*D.V,vv=m.var[i]*D.V;
+ const c=s.querySelector('#c-cur');c.setAttribute('x1',v.X(i));c.setAttribute('x2',v.X(i));c.setAttribute('visibility','visible');
+ t.innerHTML=`<b>${dDE(b.dates[i])}</b><span>${l>=0?'Verlust':'Gewinn'}: ${eur(Math.abs(l))}</span><span>VaR (${esc(m.name)}): ${eur(vv)}</span>${m.hits.includes(i)?'<span style="color:var(--bad);font-weight:600">Ausreißer</span>':''}`;
+ t.hidden=false;const tw=t.offsetWidth;t.style.left=Math.min(Math.max(4,v.X(i)+12),s.clientWidth-tw-4)+'px';t.style.top='8px'}
+function bindCheck(){$('#c-c').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;BT.conf=+b.dataset.v;renderModel()});
+ $('#c-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;BT.m=b.dataset.m;renderModel()});
+ $('#c-retry').addEventListener('click',()=>{BT.key='';loadBT()});
+ const s=$('#c-g');s.addEventListener('mousemove',e=>checkTip(s,e));s.addEventListener('touchstart',e=>checkTip(s,e),{passive:true});
+ s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#c-cur');if(c)c.setAttribute('visibility','hidden')})}
 function renderDepotNote(){$('#dp-now').textContent=D&&S.pf?`Aktuell geladen: ${S.src==='demo'?'Demo-Portfolio':'importiertes Depot'} mit ${S.pf.length} Positionen im Wert von ${eur(D.V)}. Ein neues Demo-Portfolio ersetzt es.`:'';if(!busy)$('#demo-pf').textContent=S.pf?'Neues Demo-Portfolio erstellen':'Demo-Portfolio erstellen'}
 function drawAll(){if(!D)return;const d=D,p=page();
  if(p==='portfolio'){lineSvg($('#o-eq'),[{k:'ink',v:d.eq,label:'Portfolio',w:2.4},{k:'g',v:d.ix,label:'S&amp;P 500'}]);
   lineSvg($('#k-dd'),[{k:'bad',v:d.dd}],{area:1,fmt:v=>pc(v,0),mark:{i:d.mddi,v:d.mdd,t:`${pc(d.mdd)} am ${DATES[Math.max(0,d.mddi-1)].toLocaleDateString('de-DE')}`}})}
  if(p==='risiko')histSvg($('#r-g'),d.Lh,d.his.v,d.his.e);
  if(p==='vola'&&d.w2){weatherSvg($('#v-g'),d);navSvg($('#v-nav'),d);if(d.w2.vix)sparkSvg($('#v-sp'),d.w2.vix.spark)}
+ if(p==='modell'){loadBT();renderModel()}
  }
 for(const id of['#o-eq','#r-g','#k-dd','#v-g','#v-sp','#v-nav'])new ResizeObserver(()=>drawAll()).observe($(id));
+new ResizeObserver(()=>{if(page()==='modell')checkSvg($('#c-g'))}).observe($('#c-g'));
 
 if(S.vr==null)S.vr=innerWidth<600?3:1;vSeg();
 $$('#v-rg button').forEach(b=>b.addEventListener('click',()=>{S.vr=+b.dataset.r;save();vSeg();if(D&&D.w2){vHide($('#v-g'));vPreset(D,S.vr);vRedraw()}}));
