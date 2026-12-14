@@ -418,7 +418,8 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  $('#k-k').innerHTML=kpi('Sharpe Ratio',nf(d.sharpe),'Rendite über dem Zins je Einheit Schwankung. Über 1 gilt als gut.')+kpi('Beta',nf(d.beta),`Bewegt sich der S&amp;P 500 um 10 %, bewegt sich dein Depot im Schnitt um ${pc(Math.abs(d.beta)*.1,0)}.`)+kpi('Gleichlauf',nf(d.ac),'mittlere Korrelation deiner Aktien. 0: unabhängig, 1: laufen im Gleichschritt.');
  $('#k-p').innerHTML=kpi('Tracking Error',pc(d.te),'gegen S&amp;P 500, p.a.')+kpi('Calmar Ratio',nf(d.retA/Math.abs(d.mdd||1)),'Rendite / Max. Drawdown')+kpi('Sortino Ratio',nf(d.sortino),'Rendite je Einheit Abwärtsschwankung');
  /* Risiko: Verlust */
- $('#r-h').textContent=`Zum Vergleich: Ein S&P-500-ETF in gleicher Höhe käme auf einen VaR von ${eur(d.etf.v)} und schwankt ${pc(d.etf.vol)} pro Jahr.`;
+ {const q=d.his.v/d.etf.v,cmp=q>=1.1?`rund ${pc(Math.round((q-1)*20)/20,0)} mehr als`:q<=.9?`rund ${pc(Math.round((1-q)*20)/20,0)} weniger als`:'etwa so viel wie';
+ $('#r-h').textContent=`${d.mean.f} verlierst du ${hT()} mehr als ${eur(d.his.v)}. Das ist ${cmp} bei einem S&P-500-ETF in gleicher Höhe (${eur(d.etf.v)}).`}
  $('#r-k').innerHTML=kpi(`Value at Risk · ${pc(S.conf)} · ${hName()}`,eur(d.his.v),`Mit ${pc(S.conf)} Sicherheit verlierst du ${hT()} nicht mehr. ${d.mean.f} wird es mehr.`)+kpi('Expected Shortfall',eur(d.his.e),`So viel sind es im Schnitt ${d.mean.per}.`)+kpi('Volatilität p.a.',pc(d.volA),'typische Schwankung über ein Jahr')+kpi('Verlust nach 1 Jahr',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`);
  $('#r-hs').textContent=`Historische Simulation · ${d.Lh.length} Zeiträume à ${S.h} ${S.h>1?'Tage':'Tag'}`;
  const fin=x=>isFinite(x)?eur(x):'–';
@@ -459,6 +460,8 @@ const wIcon=(lv,cls='')=>`<svg class="wi ${cls}" viewBox="0 0 48 48" aria-hidden
 const ddm=x=>new Date(x+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});
 function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-h').textContent=w.head;
+ {const t=w.hz[0].v,r=D.his.v,q=t/r,cmp=q>=1.05?'mehr als':q<=.95?'weniger als':'etwa so viel wie';
+ $('#v-l').textContent=S.h===1?`Für dich heißt das: Ein schlechter Tag kann dich heute bis zu ${eur(t)} kosten, ${cmp} die ${eur(r)} auf der Risiko-Seite.`:`Für dich heißt das: Ein schlechter Tag kann dich heute bis zu ${eur(t)} kosten.`}
  $('#v-note').textContent=EV.loading?'Termine werden geladen …':[EV.earnErr&&'Die Termine der Quartalszahlen fehlen gerade, die Prognose rechnet ohne sie.',EV.macroErr&&'Die Markt-Termine fehlen gerade.',!w.vix&&'Keine VIX-Daten, der Vergleich mit dem Markt entfällt.'].filter(Boolean).join(' ');
  /* Wetterleiste */
  const NM=['Heute','1 Woche','1 Monat','3 Monate'],BAD=['Schlechter Tag bis zu','Schlechte Woche: bis zu','Schlechter Monat: bis zu','Schlechte 3 Monate: bis zu'];
@@ -479,7 +482,7 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-btd').innerHTML=bt?bt.weeks.map(x=>`<i class="${x.hit?'h':''}" title="Woche ab ${dDE(x.d)}: ${x.hit?'Treffer':'daneben'}"></i>`).join(''):'';
  /* VaR */
  $('#v-var').innerHTML=kpi('VaR mit Prognose',eur(w.varH),`${pc(S.conf)}, ${hName()}, mit Terminen`)+kpi('VaR im Normalfall',eur(D.par.v),'gleiche Schwankung an jedem Tag')+kpi('VaR historisch',eur(D.his.v),'aus zwei Jahren Verlusten');
- $('#v-vt').textContent=Math.abs(w.day5)<1?'In den nächsten 5 Tagen ist ein schlechter Tag etwa so teuer wie im Normalfall.':`In den nächsten 5 Tagen ist ein schlechter Tag ${eur(Math.abs(w.day5))} ${w.day5>0?'teurer':'günstiger'} als im Normalfall.`;
+ $('#v-vt').textContent='Die Prognose rechnet mit der Unruhe der letzten Tage und mit bekannten Terminen. Der Normalfall nimmt an jedem Tag die gleiche Schwankung an.';
  /* Für Profis */
  const g11=d.g11,ph=d.ph,mmr=Object.values(w.em.mm),stk=w.em.stocks.filter(s=>s.n>0);
  $('#v-p').innerHTML=`<div class="kpis">${kpi('α',nf(g.a,3),'Reaktion auf Schocks')+kpi('γ',nf(g.g,3),'Zusatz bei Verlusten')+kpi('β',nf(g.b,3),'Gedächtnis')+kpi('ω',(g.w*1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+'·10⁻⁶','Varianz-Targeting')+kpi('Persistenz',nf(g.p,3),'α + γ/2 + β')+kpi('Halbwertszeit',`${Math.round(g.hl)} Tage`,'ln(0,5) / ln(Persistenz)')}</div>

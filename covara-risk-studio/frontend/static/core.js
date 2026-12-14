@@ -34,7 +34,7 @@ const shock=(beta,sect,w,m,s)=>{let p=0;const per=w.map((x,k)=>{const r=Math.max
 /* ---------- Format ---------- */
 const eur=v=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v).replace('-','−');
 const ek=v=>Math.abs(v)>=1000?(v/1000).toLocaleString('de-DE',{maximumFractionDigits:Math.abs(v)>=100000?0:1}).replace('-','−')+' Tsd. €':Math.round(v).toLocaleString('de-DE').replace('-','−')+' €';
-const pc=(v,d=1)=>(v*100).toLocaleString('de-DE',{maximumFractionDigits:d}).replace('-','−')+' %';
+const pc=(v,d=1)=>(v*100).toLocaleString('de-DE',{maximumFractionDigits:d}).replace('-','−')+'\u00a0%';
 const nf=(v,d=2)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
 const nice=(a,b,n)=>{const raw=(b-a)/n||1,st=Math.pow(10,Math.floor(Math.log10(raw))),e=raw/st,step=st*(e>5?10:e>2?5:e>1?2:1),r=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-9;v+=step)r.push(Math.abs(v)<1e-12?0:v);return r};
 
