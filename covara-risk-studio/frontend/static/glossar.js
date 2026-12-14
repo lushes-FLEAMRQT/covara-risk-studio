@@ -75,6 +75,12 @@ const GL=[
   d:'Der Betrag, den eine Methode im Schnitt als schlechten Tag eingeplant hat. Ein größerer Puffer ist vorsichtiger. Gut ist ein Puffer, der gerade so reicht.'},
  {k:'st',t:'Stresstest',a:['Stresstests','Stresstest'],
   d:'Spielt durch, was mit deinem Depot in einer Krise passieren würde, etwa bei einem Börsencrash. Beispiel: Fällt der Markt um 20 %, zeigt Covara, wie viel Euro jede deiner Aktien ungefähr verliert.'},
+ {k:'tief',t:'Tiefpunkt',a:['Tiefpunkt','Tief des Marktes'],
+  d:'Der niedrigste Stand während einer Krise. Bei 10.000 € vor der Krise und 7.000 € am Tiefpunkt hast du dort 3.000 € verloren, solange du nicht verkaufst nur auf dem Papier.'},
+ {k:'erh',t:'Erholungszeit',a:['Erholungszeit'],
+  d:'Gezählt ab Beginn der Krise, bis der Wert nach dem Tiefpunkt zum ersten Mal wieder so hoch ist wie vor der Krise. Beispiel: Krise ab Februar, wieder auf altem Stand im November: Erholungszeit 9 Monate. „Noch nicht erholt“ heißt: Bis heute ist dieser Stand nicht erreicht.'},
+ {k:'kuh',t:'Kaufen und halten',a:['kaufen und halten'],
+  d:'Covara verteilt das Geld zu Beginn der Krise mit deinen heutigen Gewichten und schichtet danach nichts mehr um. So, als hättest du dein heutiges Depot damals gekauft und liegen lassen.'},
  {k:'sz',t:'Szenario',a:['Szenarien','Szenario'],
   d:'Eine angenommene Entwicklung, etwa „Technologieaktien fallen um 15 %“. Covara rechnet aus, was das für dein Depot bedeuten würde. Es ist keine Vorhersage.'},
  {k:'ren',t:'Rendite',a:['Renditen','Rendite'],
@@ -101,7 +107,7 @@ const RX=new RegExp('(?<![\\p{L}\\d])(?:'+AL.map(x=>'('+x.a+')').join('|')+')(?!
 /* nicht markieren: Überschriften, Bedienelemente, Badges, Tabellen, Legenden, Kartentitel */
 const SKIP='h1,h2,h3,h4,button,a,summary,label,select,option,input,textarea,svg,table,code,.seg,.lbl,.vb,.amp,.cm-r,.cm-n,.ans-t,.ans-q,.tag,.badge,.wb,.lv-t,.lgd,.ctip,.gl,.gl-tip,.dlg,.q,.kpi b,[data-nogl]';
 /* je Begriff einmal pro Seite; Karten und aufgeklappte Details zählen als eigener Abschnitt */
-const SCOPE='.cm,.card,.prof-b';
+const SCOPE='.cms:not(.sk) .cm,.card,.prof-b';   /* Krisenkarten (.sk) zählen zur Seite, sonst dreimal dieselben Begriffe */
 const profi=el=>{const d=el.closest('details.prof');return!!d&&/^Für Profis/.test(d.querySelector('summary')?.textContent||'')};
 
 let busy=false;

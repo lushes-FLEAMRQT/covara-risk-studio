@@ -622,3 +622,13 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .gl-tip{position:fixed;z-index:60;display:grid;gap:4px;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--ink);font:400 14px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.22);pointer-events:none}
 .gl-tip b{font-weight:700}
 .gl-tip span{color:var(--mut)}
+/* Stresstests: echte Krisen */
+.lgv.mk{border-top-color:var(--g)}
+.sk .cm{grid-template-rows:none}
+.sk .cm p.cm-x{font-size:14px;color:var(--mut);border-top:1px solid var(--ln);padding-top:8px;margin-top:6px}
+.sk .cm p.cm-x strong{color:var(--ink)}
+.sk .cm p.cm-e{font-size:13px;color:var(--warn);margin-top:2px}
+.sk .cm p b{font-size:28px}
+.s-gs{margin-top:48px}
+#s-body{display:grid;gap:16px;margin-top:16px}
+.sk{grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}

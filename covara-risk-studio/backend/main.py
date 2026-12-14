@@ -22,8 +22,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .data import MACRO, UNIVERSE, DataError, events, history, long_returns, random_tickers, resolve, search_names
-from . import auth, backtest, gemini
+from .data import MACRO, UNIVERSE, DataError, events, history, long_prices, long_returns, norm, random_tickers, resolve, search_names
+from . import auth, backtest, gemini, stress
 from .importer import FIELDS, ReadError, guess, load, positions
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
@@ -244,6 +244,41 @@ def api_backtest(body: BacktestIn, request: Request):
     """VaR-Backtesting: alle fünf Methoden an bis zu zehn Jahren Vergangenheit, Kupiec, Christoffersen, Ampel."""
     need_login(request)
     return yahoo(lambda: run_backtest(body.tickers, body.weights))
+
+
+class StressIn(BaseModel):
+    tickers: list[str] = Field(min_length=1, max_length=40)
+    weights: list[float] = Field(min_length=1, max_length=40)
+
+
+ST_CACHE: dict[str, tuple[float, dict]] = {}
+
+
+def run_stress(tickers: list[str], weights: list[float]) -> dict:
+    """Echte Krisen (2020, 2022, August 2024) mit den heutigen Gewichten, kaufen und halten. 6 Stunden im Speicher."""
+    if len(tickers) != len(weights) or any(not (w >= 0) for w in weights) or sum(weights) <= 0:
+        raise DataError("Ungültige Gewichte.")
+    tot = sum(weights)
+    w = [x / tot for x in weights]
+    key = json.dumps([[t, round(x, 4)] for t, x in sorted(zip(tickers, w))])
+    hit = ST_CACHE.get(key)
+    if hit and time.time() - hit[0] < BT_TTL:
+        return hit[1]
+    data = long_prices(tickers)
+    order = {t: x for t, x in zip([norm(t) for t in tickers], w)}
+    crises = stress.run(data["prices"], data["market"], data["market_usd"], [order[t] for t in data["tickers"]], data["names"])
+    if not crises:
+        raise DataError("Für die echten Krisen fehlen gerade die Kurse des S&P 500 bei Yahoo Finance.")
+    out = {"tickers": data["tickers"], "crises": crises}
+    ST_CACHE[key] = (time.time(), out)
+    return out
+
+
+@app.post("/api/stress")
+def api_stress(body: StressIn, request: Request):
+    """Stresstests mit echten Krisenkursen: Verlust bis zum Tiefpunkt, Erholungszeit, Vergleich mit dem S&P 500."""
+    need_login(request)
+    return yahoo(lambda: run_stress(body.tickers, body.weights))
 
 
 class ResolveItem(BaseModel):

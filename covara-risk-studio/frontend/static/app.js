@@ -53,7 +53,8 @@ async function makeDemo(){if(busy)return;setBusy(true);$('#dp-err').textContent=
  catch(e){$('#dp-err').textContent=e.message}finally{setBusy(false)}}
 function fail(e){$('#load-h').textContent='Die Kurse konnten nicht geladen werden.';$('#load-p').textContent=e.message;$('#retry').hidden=false}
 const dDE=iso=>new Date(iso+'T12:00:00').toLocaleDateString('de-DE');
-function srcLine(){const bt=page()==='modell'&&BT.res[BT.sel]&&BT.res[BT.sel].data;if(bt){const d=bt.dates;$('#src').innerHTML=`Kurse von <b>Yahoo Finance</b> · Modell-Check: ${dDE(d[0])} bis ${dDE(d[d.length-1])} · ${d.length.toLocaleString('de-DE')} Handelstage geprüft · in Euro`;return}
+function srcLine(){const st=page()==='stress'&&ST.res&&ST.res.data;if(st){const C=st.crises;$('#src').innerHTML=`Kurse von <b>Yahoo Finance</b> · echte Krisen ${andList(C.map(c=>c.start.slice(0,4)))} · Kurse von damals, in Euro`;return}
+ const bt=page()==='modell'&&BT.res[BT.sel]&&BT.res[BT.sel].data;if(bt){const d=bt.dates;$('#src').innerHTML=`Kurse von <b>Yahoo Finance</b> · Modell-Check: ${dDE(d[0])} bis ${dDE(d[d.length-1])} · ${d.length.toLocaleString('de-DE')} Handelstage geprüft · in Euro`;return}
  $('#src').innerHTML=HD?`Kurse von <b>Yahoo Finance</b> · ${dDE(HD.dates[0])} bis ${dDE(HD.dates[HD.dates.length-1])} · ${HD.dates.length} Handelstage · in Euro`:(S.pf?'Kurse werden geladen …':'Noch kein Depot geladen.')}
 
 /* ---------- Routing ----------
@@ -95,7 +96,7 @@ function bind(){
  $('#cs').innerHTML=SECT.map(s=>`<option>${esc(s)}</option>`).join('');$('#cm').value=S.cm;$('#cs').value=S.cs;$('#cx').value=S.cx;
  $('#out').addEventListener('click',async()=>{clearTimeout(saveT);if(SB){await cloudSave().catch(()=>{});await SB.auth.signOut().catch(()=>{})}
   try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/'});
- bindAccount();bindCheck()}
+ bindAccount();bindCheck();bindStress()}
 /* Einstellungen → Konto: Passwort ändern, Konto löschen */
 function bindAccount(){
  $('#who').textContent=ME.demo?'Demo-Zugang':ME.email;$('#acct-b').title=ME.demo?'Demo-Zugang':ME.email;
@@ -633,13 +634,78 @@ function sparkSvg(s,a){const W=s.clientWidth,H2=s.clientHeight;if(!W||!a)return;
 function renderWhat(){if(!D)return;const d=D,k=S.wi,cur=d.w[k],x=S.wx??cur,{v:v1,r}=pvar(d,rew(d.w,k,x)),dv=v1-d.pv0;
  $('#wx').value=x;$('#wxo').textContent=`${pc(x,0)} (aktuell ${pc(cur,0)})`;
  $('#b-w').innerHTML=kpi('VaR neu',eur(v1),Math.abs(dv)<1?'unverändert':`${dv>=0?'+':''}${eur(dv)} (parametrisch)`)+kpi('Volatilität neu',pc(r.sd*SQ),`vorher ${pc(d.rk.sd*SQ)}`)+kpi('Risikoanteil',pc(r.share[k],0),`vorher ${pc(d.rk.share[k],0)}`)}
-function renderStress(){if(!D)return;const d=D,V=d.V,res=SC.map(s=>shock(d.betas,d.sect,d.w,s.m,s.s)),wi=res.reduce((a,r,i)=>r.p<res[a].p?i:a,0);
- $('#s-h').textContent=`Härtester Fall wäre ${SC[wi].n}: ${eur(res[wi].p*V)} (${pc(res[wi].p,0)}). Ein S&P-500-ETF hätte ${eur(-SC[wi].m*V)} verloren.`;
- const vs=i=>{const x=(res[i].p-SC[i].m)*V;return Math.abs(x)<1?'so viel wie der ETF':`${eur(Math.abs(x))} ${x<0?'mehr':'weniger'} Verlust als der ETF`};
- $('#s-c').innerHTML=SC.map((s,i)=>`<button class="scb" data-i="${i}" aria-pressed="${i===S.sc}"><span>${s.n}</span><b>${eur(res[i].p*V)}</b><span>${pc(res[i].p,0)} · Markt ${pc(s.m,0)}</span><span class="vs">${vs(i)}</span></button>`).join('');
+/* Gedankenspiele: ältere Krisen, geschätzt aus Beta und Sektoren (2020 und 2022 rechnet Covara mit echten Kursen) */
+const GS=SC.filter(s=>s.k==='2008'||s.k==='2000');
+function renderStress(){if(!D)return;const d=D,V=d.V,res=GS.map(s=>shock(d.betas,d.sect,d.w,s.m,s.s));if(!(S.sc<GS.length))S.sc=0;
+ const vs=i=>{const x=(res[i].p-GS[i].m)*V;return Math.abs(x)<1?'so viel wie der ETF':`${eur(Math.abs(x))} ${x<0?'mehr':'weniger'} Verlust als der ETF`};
+ $('#s-c').innerHTML=GS.map((s,i)=>`<button class="scb" data-i="${i}" aria-pressed="${i===S.sc}"><span>${s.n}</span><b>${eur(res[i].p*V)}</b><span>${pc(res[i].p,0)} · Markt ${pc(s.m,0)}</span><span class="vs">${vs(i)}</span></button>`).join('');
  const r=res[S.sc],it=d.tks.map((_,k)=>({k,l:r.per[k]*d.w[k]*V})).sort((a,b)=>a.l-b.l),mx=Math.max(...it.map(o=>Math.abs(o.l)),1);
- $('#s-dt').textContent=SC[S.sc].n;
- $('#s-r').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(d.tks[o.k])}</span>`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(r.per[o.k],0)}`})),mx)}
+ $('#s-dt').textContent=GS[S.sc].n;
+ $('#s-r').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(d.tks[o.k])}</span>`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(r.per[o.k],0)}`})),mx);
+ if(page()==='stress'){loadST();renderST()}}
+
+/* ---------- Echte Krisen: Kurse von 2020, 2022 und August 2024, heutige Gewichte, kaufen und halten ---------- */
+const ST={res:null,k:null};
+const stSig=()=>D.tks.join()+'|'+D.w.map(x=>x.toFixed(4)).join();
+async function loadST(){if(!D)return;const sig=stSig(),r=ST.res;if(r&&r.sig===sig&&(r.data||r.err||r.busy))return;
+ const me={sig,data:null,err:null,busy:true};ST.res=me;
+ try{me.data=await api('/api/stress',{tickers:D.tks,weights:D.w})}catch(e){me.err=e.message}
+ finally{me.busy=false;if(page()==='stress'&&ST.res===me)renderST()}}
+/* Dauer in Alltagssprache */
+/* nom: „9 Monate“ (Erholungszeit: …), dat: „9 Monaten“ (nach …) */
+const dur=(d,dat)=>{const w=Math.max(1,Math.round(d/7)),m=Math.round(d/30.4);
+ return d<45?(w===1?(dat?'einer Woche':'1 Woche'):`${w} ${dat?'Wochen':'Wochen'}`):d<700?`${m} ${dat?'Monaten':'Monate'}`:`${nf(d/365,1)} ${dat?'Jahren':'Jahre'}`};
+const stEst=c=>{const e=c.estimated;if(!e.length)return'';const nm=andList(e.map(x=>esc(x.name)));
+ return`davon ${pc(c.est_weight,0)} geschätzt, weil ${nm} damals noch nicht an der Börse ${e.length>1?'waren':'war'}`};
+function renderST(){if(!D)return;const r=ST.res||{},V=D.V,ld=!r.data;
+ $('#s-body').hidden=ld;$('#s-retry').hidden=!r.err;$('#s-a').style.removeProperty('--c');
+ if(ld){$('#s-h').textContent=r.err?'Die echten Krisen konnten nicht geladen werden.':'Covara lädt die Krisenkurse …';
+  $('#s-l').textContent=r.err||'Zehn Jahre Kurse von Yahoo Finance, das dauert einige Sekunden.';$('#s-p').textContent='';return}
+ const C=r.data.crises,w=C.reduce((a,c)=>c.loss<a.loss?c:a,C[0]);   /* Antwort: die Krise mit dem größten prozentualen Verlust */if(!ST.k||!C.some(c=>c.key===ST.k))ST.k=w.key;
+ const df=w.loss-w.market_loss,tag=df<-.02?['Mehr verloren als der Markt','--bad']:df>.02?['Weniger verloren als der Markt','--t']:['Etwa wie der Markt','--warn'];
+ $('#s-a').style.setProperty('--c',`var(${tag[1]})`);
+ $('#s-h').innerHTML=`<span class="ans-t">${tag[0]}</span> Im ${esc(w.name)} hätte dein heutiges Depot ${eur(-w.loss*V)} verloren (${pc(w.loss,0)}).`;
+ const est=stEst(w);
+ $('#s-l').innerHTML=`Ein S&amp;P-500-ETF in gleicher Höhe: ${eur(-w.market_loss*V)} (${pc(w.market_loss,0)}). `+
+  (w.recovery==null?'Dein Depot ist bis heute nicht wieder auf dem Stand vor der Krise.':`Nach ${dur(w.recovery,1)} war dein Depot wieder auf dem Stand vor der Krise.`)+(est?` <span class="small">(${cap(est)}.)</span>`:'');
+ $('#s-p').textContent=`Geprüft an ${C.length===3?'drei':C.length} echten Krisen mit den Kursen von damals, in Euro und bei heutigem Depotwert.`;
+ $('#s-k').innerHTML=C.map(c=>{const e=stEst(c),bad=c.loss<c.market_loss-.02,good=c.loss>c.market_loss+.02;return`<div class="cm${c.key===w.key?' top':''}" style="--c:var(${bad?'--bad':good?'--t':'--warn'})">
+  <div class="cm-h"><span class="cm-n">${esc(c.name.replace(/ \d{4}$/,''))}</span>${c.key===w.key?'<span class="cm-r">Härtester Fall</span>':''}</div><span class="cm-f">${monY(c.start)} bis ${monY(c.trough)}</span>
+  <span class="vb">${bad?'Mehr verloren als der Markt':good?'Weniger verloren als der Markt':'Etwa wie der Markt'}</span>
+  <p><b>${eur(c.loss*V)}</b> ${pc(c.loss,0)}<br><span>S&amp;P-500-ETF: ${eur(c.market_loss*V)} (${pc(c.market_loss,0)})</span></p>
+  <p class="cm-x">Erholungszeit: <strong>${c.recovery==null?'noch nicht erholt':dur(c.recovery)}</strong><br><span>ETF: ${c.market_recovery==null?'noch nicht erholt':dur(c.market_recovery)}</span></p>
+  ${e?`<p class="cm-e">${cap(e)}.</p>`:''}</div>`}).join('');
+ $('#s-km').innerHTML=C.map(c=>`<button type="button" data-k="${c.key}" aria-pressed="${c.key===ST.k}">${esc(c.name)}</button>`).join('');
+ const c=C.find(x=>x.key===ST.k);$('#s-gt').textContent=`${c.name}: dein Depot und der ETF`;
+ $('#s-gn').textContent=`Tiefpunkt deines Depots am ${dDE(c.low)}: ${eur(c.loss*V)}. Die Linien zeigen die Krise und etwa drei Monate nach dem Tiefpunkt des Marktes.`;
+ const it=c.stocks.map(s=>({...s,l:s.ret*s.weight*V})).sort((a,b)=>a.l-b.l),mx=Math.max(...it.map(o=>Math.abs(o.l)),1);
+ $('#s-xr').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(o.ticker)}</span>${o.est?' <span class="small">geschätzt</span>':''}`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(o.ret,0)}`})),mx);
+ $('#s-xn').textContent=`Verlust je Aktie am Tiefpunkt deines Depots (${dDE(c.low)}), bei heutigem Gewicht.`+(c.estimated.length?' „Geschätzt“: aus dem Beta, weil es die Aktie damals noch nicht gab.':'');
+ srcLine();stSvg($('#s-g'))}
+function stSvg(s){const W=s.clientWidth,H2=s.clientHeight,r=ST.res;if(!W||!r||!r.data)return;vTip(s).hidden=true;
+ const c=r.data.crises.find(x=>x.key===ST.k);if(!c)return;const n=c.dates.length,sm=W<520,mg={l:sm?48:56,r:12,t:14,b:30},iw=W-mg.l-mg.r,ih=H2-mg.t-mg.b;
+ let lo=Math.min(...c.depot,...c.market)-1,hi=Math.max(...c.depot,...c.market)-1;lo=Math.min(lo,-.02)*1.08;hi=Math.max(hi,.02)*1.08;
+ const X=i=>mg.l+i/(n-1)*iw,Y=v=>mg.t+(hi-v)/(hi-lo)*ih,ti=c.dates.indexOf(c.trough),li=c.dates.indexOf(c.low);
+ let o=nice(lo,hi,4).map(t=>`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--ln)"${Math.abs(t)<1e-9?' stroke-width="1.5"':''}/><text x="${mg.l-8}" y="${Y(t)+4}" text-anchor="end">${pc(t,0)}</text>`).join('');
+ const xt=sm?[0,1]:[0,.5,1];o+=xt.map(p=>{const i=Math.round(p*(n-1));return`<text x="${X(i)}" y="${H2-8}" text-anchor="${p===0?'start':p===1?'end':'middle'}">${dDE(c.dates[i])}</text>`}).join('');
+ if(ti>=0)o+=`<line x1="${X(ti)}" x2="${X(ti)}" y1="${mg.t}" y2="${mg.t+ih}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${X(ti)+6}" y="${mg.t+10}">Tief des Marktes</text>`;
+ const line=(a,col,wd)=>{let d='';for(let i=0;i<n;i++)d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(a[i]-1).toFixed(1);return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${wd}" stroke-linejoin="round"/>`};
+ o+=line(c.market,'var(--g)',1.6)+line(c.depot,'var(--ink)',2.2);
+ if(li>=0)o+=`<circle cx="${X(li)}" cy="${Y(c.depot[li]-1)}" r="4" fill="var(--bad)"/>`;
+ o+=`<line id="s-cur" y1="${mg.t}" y2="${mg.t+ih}" stroke="var(--ink)" stroke-dasharray="3 3" visibility="hidden"/>`;
+ s.innerHTML=o;s._m={X,n,mg,iw}}
+function stTip(s,ev){const v=s._m,r=ST.res;if(!v||!r||!r.data)return;const c=r.data.crises.find(x=>x.key===ST.k),box=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-box.left;
+ const i=Math.max(0,Math.min(v.n-1,Math.round((x-v.mg.l)/v.iw*(v.n-1)))),t=vTip(s),cur=s.querySelector('#s-cur');if(!cur)return;
+ cur.setAttribute('x1',v.X(i));cur.setAttribute('x2',v.X(i));cur.setAttribute('visibility','visible');
+ const a=(c.depot[i]-1)*D.V,b=(c.market[i]-1)*D.V;
+ t.innerHTML=`<b>${dDE(c.dates[i])}</b><span>Dein Depot: ${a>=0?'+':''}${eur(a)} (${pc(c.depot[i]-1,0)})</span><span>S&amp;P-500-ETF: ${b>=0?'+':''}${eur(b)} (${pc(c.market[i]-1,0)})</span>`;
+ t.hidden=false;const tw=t.offsetWidth;t.style.left=Math.min(Math.max(4,v.X(i)+12),s.clientWidth-tw-4)+'px';t.style.top='8px'}
+function bindStress(){$('#s-km').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ST.k=b.dataset.k;renderST()});
+ $('#s-retry').addEventListener('click',()=>{ST.res=null;loadST();renderST()});
+ $('#s-det').addEventListener('toggle',()=>stSvg($('#s-g')));
+ const s=$('#s-g');s.addEventListener('mousemove',e=>stTip(s,e));s.addEventListener('touchstart',e=>stTip(s,e),{passive:true});
+ s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#s-cur');if(c)c.setAttribute('visibility','hidden')});
+ new ResizeObserver(()=>{if(page()==='stress')stSvg(s)}).observe(s)}
 function renderCustom(){if(!D)return;$('#cmo').textContent=pc(S.cm,0);$('#cxo').textContent=(S.cx>=0?'+':'')+pc(S.cx,0);const r=shock(D.betas,D.sect,D.w,S.cm,{[S.cs]:S.cx});
  $('#s-o').innerHTML=kpi('Portfolio',eur(r.p*D.V),pc(r.p,1))+kpi('Markt',pc(S.cm,0),`Beta ${nf(D.beta)}`)}
 /* ---------- Modell-Check: Backtesting (gerechnet auf dem Server, backend/backtest.py) ----------
@@ -780,6 +846,7 @@ function drawAll(){if(!D)return;const d=D,p=page();
  if(p==='risiko')histSvg($('#r-g'),d.Lh,d.his.v,d.his.e);
  if(p==='vola'&&d.w2){weatherSvg($('#v-g'),d);navSvg($('#v-nav'),d);if(d.w2.vix)sparkSvg($('#v-sp'),d.w2.vix.spark)}
  if(p==='modell'){loadBT();renderModel()}
+ if(p==='stress'){loadST();renderST()}
  }
 for(const id of['#o-eq','#r-g','#k-dd','#v-g','#v-sp','#v-nav'])new ResizeObserver(()=>drawAll()).observe($(id));
 new ResizeObserver(()=>{if(page()==='modell')checkSvg($('#c-g'))}).observe($('#c-g'));

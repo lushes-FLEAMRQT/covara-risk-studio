@@ -267,6 +267,40 @@ def long_returns(tickers: list[str]) -> dict:
     }
 
 
+def long_prices(tickers: list[str]) -> dict:
+    """Schlusskurse in Euro über zehn Jahre je Position und für den S&P 500, für die echten Krisen.
+
+    Anders als long_returns ohne gemeinsamen Start: Aktien, die es damals noch nicht gab,
+    haben am Anfang Lücken (NaN) und werden in stress.py per Beta geschätzt.
+    market_usd: S&P 500 in Dollar, daraus kommen Hoch und Tief jeder Krise.
+    """
+    tickers = [norm(t) for t in tickers if t and t.strip()]
+    syms = list(dict.fromkeys(tickers + [MARKET]))
+    info = meta(syms)
+    nocur = [t for t in syms if not info[t]["currency"]]
+    if nocur:
+        raise DataError("Yahoo Finance liefert gerade keine Währung für: " + ", ".join(nocur) + ". Bitte gleich noch einmal laden.")
+    fxp = _fx_pairs({info[t]["currency"] for t in syms} | {"USD"})
+    px = _closes(syms + list(set(fxp.values())), LONG)
+    fx = {c: px.get(p) for c, p in fxp.items()}
+    gone = [t for t in syms if px.get(t) is None]
+    if gone:
+        raise DataError("Keine Kurse bei Yahoo Finance für: " + ", ".join(gone) + ".")
+    bad_fx = sorted({c for c in fx if fx[c] is None and any(info[t]["currency"] == c for t in syms)})
+    if bad_fx:
+        raise DataError("Kein Wechselkurs bei Yahoo Finance für: " + ", ".join(bad_fx) + ".")
+    eur = pd.DataFrame({t: _to_eur(px[t], info[t]["currency"], fx) for t in syms}).sort_index()
+    eur = eur[eur[MARKET].notna()]                      # Kalender des S&P 500
+    eur = eur.ffill()                                   # Feiertage anderer Börsen fortschreiben, Lücken vor dem Börsengang bleiben
+    return {
+        "tickers": tickers,
+        "names": {t: info[t]["name"] for t in tickers},
+        "prices": eur[tickers],
+        "market": eur[MARKET],
+        "market_usd": px[MARKET].reindex(eur.index).ffill(),
+    }
+
+
 def events(tickers: list[str]) -> dict[str, dict]:
     """Termine der Quartalszahlen je Symbol: vergangene und die der nächsten 95 Tage.
 

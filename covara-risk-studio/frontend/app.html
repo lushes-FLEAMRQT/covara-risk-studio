@@ -192,17 +192,43 @@
   </section>
 
   <section class="page" data-page="stress" hidden>
-    <h2 class="find" id="s-h">–</h2>
+    <div class="ans" id="s-a">
+      <p class="ans-q">Was hätte mein Depot in echten Krisen verloren?</p>
+      <h2 class="find" id="s-h">Covara lädt die Krisenkurse …</h2>
+      <p class="lead" id="s-l">Zehn Jahre Kurse von Yahoo Finance, das dauert einige Sekunden.</p>
+      <p class="small" id="s-p"></p>
+      <button class="btn" id="s-retry" type="button" hidden>Erneut versuchen</button>
+    </div>
+    <div id="s-body" hidden>
+      <div class="cms sk" id="s-k"></div>
+      <details class="prof how"><summary>So rechnet Covara</summary><div class="prof-b">
+        <p>Covara verteilt dein Geld zu Beginn jeder Krise mit den heutigen Gewichten und lässt die Aktien danach mit ihren echten Kursen laufen, ohne Umschichten (kaufen und halten). Beginn und Tiefpunkt der Krise kommen vom S&amp;P 500. Alle Beträge in Euro, bei heutigem Depotwert.</p>
+        <p>Gab es eine Aktie damals noch nicht, schätzt Covara ihren Verlauf aus ihrem Beta: Fiel der Markt um 20 %, fällt eine Aktie mit Beta 1,5 um 30 %. Solche Aktien sind als „geschätzt“ markiert.</p>
+        <p>Erholungszeit: gezählt ab Krisenbeginn (dem Hoch des S&amp;P 500) bis zu dem ersten Tag nach dem Tiefpunkt, an dem der Wert wieder den Stand vom Krisenbeginn erreicht. Für dein Depot und den ETF gleich gerechnet, in Kalendertagen. Ist dieser Stand bis heute nicht erreicht, steht dort „noch nicht erholt“.</p>
+      </div></details>
+      <details class="prof" id="s-det"><summary>Details anzeigen</summary><div class="prof-b">
+        <div class="ph"><h3 id="s-gt">Dein Depot in der Krise</h3><div class="seg" id="s-km" role="group" aria-label="Krise"></div></div>
+        <div class="lgd" aria-hidden="true"><span><i class="lgv"></i>Dein Depot</span><span><i class="lgv mk"></i>S&amp;P-500-ETF</span></div>
+        <div class="fig"><svg id="s-g" tabindex="0" role="img" aria-label="Wert von Depot und S&amp;P-500-ETF während der Krise"></svg></div>
+        <p class="small" id="s-gn"></p>
+        <h3>Wer verlor wie viel?</h3>
+        <div class="rows" id="s-xr"></div>
+        <p class="small" id="s-xn"></p>
+      </div></details>
+    </div>
+
+    <h2 class="find s-gs">Gedankenspiele: ältere Krisen</h2>
+    <p class="mut">Für 2008 und 2000 fehlen vielen Aktien die Kurse. Covara schätzt diese Krisen deshalb aus Beta und typischen Branchenbewegungen.</p>
     <div class="scs" id="s-c"></div>
     <div class="t21">
-      <div class="panel"><div class="ph"><h3 id="s-dt">Wer verliert wie viel?</h3><span class="small">Verlust je Aktie in €</span></div><div class="rows" id="s-r"></div></div>
+      <div class="panel"><div class="ph"><h3 id="s-dt">Wer verliert wie viel?</h3><span class="small">Verlust je Aktie in €, geschätzt</span></div><div class="rows" id="s-r"></div></div>
       <div class="panel" id="s-own"><h3>Eigenes Szenario</h3>
         <label class="f" for="cm">Markt: <output id="cmo"></output><input id="cm" type="range" min="-0.6" max="0.3" step="0.01"></label>
         <label class="f" for="cs">Zusätzlicher Sektor-Schock<select id="cs"></select></label>
         <label class="f" for="cx">Sektor: <output id="cxo"></output><input id="cx" type="range" min="-0.6" max="0.6" step="0.01"></label>
         <div class="kpis" id="s-o"></div></div>
     </div>
-    <p class="small">Vereinfachtes Modell: Aktienrendite = Beta × Marktbewegung + Sektoraufschlag. Beta aus echten Kursen geschätzt, Marktbewegungen gerundet (S&amp;P 500, Hoch bis Tief), Sektoraufschläge geschätzt.</p>
+    <p class="small">Gedankenspiele: Aktienrendite = Beta × Marktbewegung + Sektoraufschlag. Beta aus echten Kursen geschätzt, Marktbewegungen gerundet (S&amp;P 500, Hoch bis Tief), Sektoraufschläge geschätzt.</p>
   </section>
 
   <section class="page" data-page="modell" hidden>

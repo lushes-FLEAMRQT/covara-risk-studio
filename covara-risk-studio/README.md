@@ -32,6 +32,7 @@ API-Endpunkte (alle außer Login brauchen die Demo-Sitzung):
 | `POST /api/history` | Tagesrenditen in Euro, S&P 500, Faktor-ETFs; zusätzlich `vix: {dates, level}` (^VIX auf die Handelstage gelegt) oder `null` |
 | `POST /api/events` | `{tickers: [...]}` → je Ticker `{past: [...], next: [...]}`: vergangene Quartalszahlen-Termine und die der nächsten 95 Tage (Yahoo Finance, 12 Stunden Cache, Fehler ergeben leere Listen) |
 | `GET /api/macro` | Fed-Zinsentscheide und US-Inflationsdaten aus `backend/data/macro_events.json` |
+| `POST /api/stress` | `{tickers, weights}` → echte Krisen 2020, 2022 und August 2024: Verlust bis zum Tiefpunkt, Erholungszeit, Vergleich mit dem S&P 500, je Aktie (siehe unten), 6 Stunden Cache |
 | `POST /api/backtest` | `{tickers, weights}` → VaR-Backtesting aller fünf Methoden über bis zu zehn Jahre (siehe unten), 6 Stunden Cache |
 | `GET /api/samples` | drei Beispieldepots für den Methodenvergleich (konzentriert, breit gestreut, defensiv) |
 
@@ -43,7 +44,7 @@ Bereiche im Studio (Hash in der Adresse):
 | `#portfolio` | Portfolio | Urteil gegen einen S&P-500-ETF, die 3 wichtigsten Punkte mit Wirkung in Euro, Übersetzung der Zahlen, Wertverlauf, Risikoklasse, Positionen, Sektoren, Kennzahlen, Drawdown |
 | `#risiko` | Risiko | drei Abschnitte: Verlust (VaR, ES, Histogramm), Aktien (Risikobeiträge, Was-wäre-wenn), Faktoren (Stil-Profil, Euro-Wirkung je Faktor) |
 | `#vola` | Risiko-Wetter | Wetter für heute, 1 Woche, 1 Monat, 3 Monate; Schwankung mit Prognose-Fächer und Terminen; was kommt; Sturmtreiber; Markt gegen Modell (VIX); Trefferquote; VaR mit Prognose |
-| `#stress` | Stresstests | vier historische Krisen gegen einen S&P-500-ETF, eigenes Szenario |
+| `#stress` | Stresstests | Antwort zuerst: drei echte Krisen (2020, 2022, August 2024) mit Kursen von damals, Erholungszeit, Verlauf gegen den S&P-500-ETF, Verlust je Aktie; dazu 2008 und 2000 als Gedankenspiele und ein eigenes Szenario |
 | `#modell` | Modell-Check | Backtesting für dein Depot oder ein Beispieldepot: Ausreißer je Methode, Urteil, Ampel, Verlauf mit VaR-Linie, „Warum die Methoden so abschneiden“, Vergleichstabelle Methoden × Depots mit Fazit; Teststatistiken unter „Für Profis“ |
 | `#einstellungen` | Einstellungen | Sicherheit und Zeitraum der Risikomessung, Farbmodus |
 
@@ -107,7 +108,12 @@ unter „Für Profis“. Alte Links funktionieren weiter: `#uebersicht` und `#ke
   Methodenvergleich: dieselbe Prüfung für drei Beispieldepots (`SAMPLES` in `backend/main.py`), im Browser nacheinander im
   Hintergrund geladen; die Vergleichstabelle zieht ein Fazit, welche Methode bei den meisten Depots trifft oder unterschätzt.
   Antworten werden per GZip komprimiert.
-- **Stresstests**: Beta × Marktbewegung + geschätzter Sektoraufschlag; der ETF verliert genau die Marktbewegung.
+- **Stresstests mit echten Krisen** (`backend/stress.py`): Hoch und Tief jeder Krise kommen aus dem S&P 500 in Dollar
+  (19.02.–23.03.2020, 03.01.–12.10.2022, 16.07.–05.08.2024). Zu Beginn wird das Depot mit den heutigen Gewichten
+  gekauft und danach gehalten (kein Umschichten), mit echten Kursen in Euro. Aktien ohne Kurse zu Beginn der Krise
+  folgen dem Markt mit ihrem Beta und sind als „geschätzt“ markiert, samt Anteil am Depot. Erholungszeit: Kalendertage
+  ab Krisenbeginn, bis der Wert wieder den Stand vor der Krise erreicht, sonst „noch nicht erholt“.
+- **Gedankenspiele 2008 und 2000**: Beta × Marktbewegung + geschätzter Sektoraufschlag; der ETF verliert genau die Marktbewegung.
 - **Depot-Import** (`backend/importer.py`, `POST /api/import`): liest CSV (Trennzeichen `;` `,` Tab) und Excel (.xlsx),
   sucht die Kopfzeile in den ersten 15 Zeilen und erkennt Name, ISIN, Ticker und Stückzahl an typischen Überschriften
   (z. B. „Wertpapierbezeichnung“, „Stück/Nominale“, „Anzahl“, „Quantity“), ISINs auch am Inhalt. Deutsche und englische
@@ -136,7 +142,8 @@ Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.
 ```
 
 Prüft den Import (CSV/Excel, Zahlenformate, Fehlermeldungen), die API (Login-Schutz, Import ohne Netz), den
-Backtesting-Rechenkern (bekannte Werte: Basler Ampel, Kupiec von Hand, simulierte Daten) und mit Node den Rechenkern im
+Backtesting-Rechenkern (bekannte Werte: Basler Ampel, Kupiec von Hand, simulierte Daten), die echten Stresstests
+(Krisenfenster, kaufen und halten, Beta-Schätzung, Erholungszeit) und mit Node den Rechenkern im
 Browser (`frontend/static/core.js`). Kein Test braucht Internet.
 
 ## Schlüssel und Einstellungen (.env)
