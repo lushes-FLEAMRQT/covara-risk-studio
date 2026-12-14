@@ -615,3 +615,10 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .vb::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 .nw{white-space:nowrap}
 @media(max-width:600px){#c-d{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#c-d::-webkit-scrollbar{display:none}#c-d button{flex:none}.cbar-i{flex-wrap:nowrap;max-width:100%}}
+/* Glossar: gepunktete Unterstreichung, Erklärung als schwebende Karte */
+.gl{text-decoration:underline dotted;text-decoration-color:var(--mut);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help;border-radius:3px}
+.gl:hover,.gl[aria-expanded=true]{text-decoration-color:var(--ink)}
+.gl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.gl-tip{position:fixed;z-index:60;display:grid;gap:4px;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--ink);font:400 14px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.22);pointer-events:none}
+.gl-tip b{font-weight:700}
+.gl-tip span{color:var(--mut)}
