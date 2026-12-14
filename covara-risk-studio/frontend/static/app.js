@@ -53,7 +53,8 @@ async function makeDemo(){if(busy)return;setBusy(true);$('#dp-err').textContent=
  catch(e){$('#dp-err').textContent=e.message}finally{setBusy(false)}}
 function fail(e){$('#load-h').textContent='Die Kurse konnten nicht geladen werden.';$('#load-p').textContent=e.message;$('#retry').hidden=false}
 const dDE=iso=>new Date(iso+'T12:00:00').toLocaleDateString('de-DE');
-function srcLine(){$('#src').innerHTML=HD?`Kurse von <b>Yahoo Finance</b> · ${dDE(HD.dates[0])} bis ${dDE(HD.dates[HD.dates.length-1])} · ${HD.dates.length} Handelstage · in Euro`:(S.pf?'Kurse werden geladen …':'Noch kein Depot geladen.')}
+function srcLine(){const bt=page()==='modell'&&BT.res[BT.sel]&&BT.res[BT.sel].data;if(bt){const d=bt.dates;$('#src').innerHTML=`Kurse von <b>Yahoo Finance</b> · Modell-Check: ${dDE(d[0])} bis ${dDE(d[d.length-1])} · ${d.length.toLocaleString('de-DE')} Handelstage geprüft · in Euro`;return}
+ $('#src').innerHTML=HD?`Kurse von <b>Yahoo Finance</b> · ${dDE(HD.dates[0])} bis ${dDE(HD.dates[HD.dates.length-1])} · ${HD.dates.length} Handelstage · in Euro`:(S.pf?'Kurse werden geladen …':'Noch kein Depot geladen.')}
 
 /* ---------- Routing ----------
    Seiten über location.hash. Sprünge innerhalb einer Seite laufen über JUMP + scrollIntoView, nie über den Hash. */
@@ -64,7 +65,7 @@ function showPage(){const h=location.hash.slice(1);if(ALIAS[h]){if(ALIAS_AT[h])J
  let p=page();if(!S.pf&&!FREE.includes(p)){history.replaceState(null,'','#depot');p='depot'}
  const ready=FREE.includes(p)||!!D;$('#load').hidden=ready;$$('[data-page]').forEach(s=>s.hidden=!ready||s.dataset.page!==p);
  $$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;renderDepotNote();drawAll();spy();
+ $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;renderDepotNote();if(HD)srcLine();drawAll();spy();
  if(ready&&JUMP){const el=document.getElementById(JUMP);if(el&&!el.closest('[hidden]')){JUMP=null;requestAnimationFrame(()=>el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'}))}}}
 /* zu einer Seite und optional zu einem Abschnitt darauf */
 function go(p,id){JUMP=id||null;if(location.hash==='#'+p)showPage();else location.hash=p}
@@ -639,23 +640,32 @@ function renderStress(){if(!D)return;const d=D,V=d.V,res=SC.map(s=>shock(d.betas
 function renderCustom(){if(!D)return;$('#cmo').textContent=pc(S.cm,0);$('#cxo').textContent=(S.cx>=0?'+':'')+pc(S.cx,0);const r=shock(D.betas,D.sect,D.w,S.cm,{[S.cs]:S.cx});
  $('#s-o').innerHTML=kpi('Portfolio',eur(r.p*D.V),pc(r.p,1))+kpi('Markt',pc(S.cm,0),`Beta ${nf(D.beta)}`)}
 /* ---------- Modell-Check: Backtesting (gerechnet auf dem Server, backend/backtest.py) ----------
-   Ein Ergebnis je Depot (dein Depot + drei Beispieldepots von /api/samples). Dein Depot lädt zuerst,
-   die Beispiele danach nacheinander im Hintergrund, damit die Vergleichstabelle sich füllt. */
+   Antwort zuerst: „Kann ich den Risikozahlen trauen?“. Regel in einem Satz: Eine Methode ist verlässlich, wenn sie
+   ungefähr so viele schlechte Tage hatte wie versprochen (Kupiec-Test auf 5 %). Häufung und Ampel nur in den Details.
+   Ein Ergebnis je Depot (dein Depot + drei Beispieldepots von /api/samples); Beispiele laden im Hintergrund nach. */
 const BT={conf:null,m:null,sel:'own',smp:null,smpErr:false,res:{},queue:false};
-const VD={unterschaetzt:{t:'Unterschätzt',c:'--bad'},ueberschaetzt:{t:'Zu vorsichtig',c:'--g'},knapp:{t:'Trifft knapp',c:'--warn'},trifft:{t:'Trifft',c:'--t'}};
+const VD={trifft:{t:'Verlässlich',c:'--t'},unterschaetzt:{t:'Unterschätzt',c:'--bad'},ueberschaetzt:{t:'Zu vorsichtig',c:'--g'}};
 const AMP={gruen:{t:'grün',c:'--t'},gelb:{t:'gelb',c:'--warn'},rot:{t:'rot',c:'--bad'}};
+/* Alltagsname groß, Fachname klein */
+const MN={hist:{n:'Rückblick',f:'Historische Simulation'},param:{n:'Glockenkurve',f:'Normalverteilung'},mc:{n:'Zufallssimulation',f:'Monte Carlo'},
+ cf:{n:'Glockenkurve+',f:'Cornish-Fisher'},garch:{n:'Mitlernend',f:'GARCH'}};
+const MK=Object.keys(MN);
 /* Warum eine Methode so abschneidet: wie sie rechnet, und je nach Urteil der passende Grund */
 const WHY={
- hist:{how:'Nimmt die Verluste der letzten zwei Jahre als Muster.',good:'Die echten Extremtage stecken im Muster, deshalb passt die Anzahl.',bad:'Nach ruhigen Jahren ist das Muster zu harmlos: Beginnt ein Sturm, reißt der Puffer mehrmals kurz hintereinander.'},
- param:{how:'Geht von der Glockenkurve (Normalverteilung) aus.',good:'Bei diesem Depot waren extreme Tage selten genug, dass die Glockenkurve reicht.',bad:'Echte Kurse haben öfter extreme Tage, als die Glockenkurve erlaubt („dicke Ränder“). Deshalb mehr Ausreißer als versprochen.'},
- mc:{how:'Simuliert Tausende Tage aus den Schwankungen und Zusammenhängen der Aktien, ebenfalls mit Glockenkurve.',good:'Landet fast gleichauf mit der Normalverteilung, weil beide dieselbe Annahme treffen.',bad:'Mehr Rechenaufwand hilft hier nicht: Die Simulation erbt die Schwäche der Glockenkurve und landet fast dort, wo die Normalverteilung landet.'},
- cf:{how:'Korrigiert die Glockenkurve um Schiefe und dicke Ränder der letzten zwei Jahre.',good:'Die Korrektur fängt die extremen Tage ab, die der Normalverteilung fehlen.',bad:'Die Korrektur hängt an wenigen Extremtagen im Fenster und schwankt deshalb stark: mal zu viel, mal zu wenig Puffer.'},
- garch:{how:'Passt den Puffer täglich an die aktuelle Unruhe an: nach Sturmtagen größer, in ruhigen Zeiten kleiner.',good:'Reagiert schnell auf Stürme und trifft deshalb über ruhige und unruhige Phasen hinweg.',bad:'Bei ganz plötzlichen Einbrüchen kommt auch GARCH erst am Tag danach hinterher.'}};
-const MN={hist:'Historisch',param:'Normalverteilung',mc:'Monte Carlo',cf:'Cornish-Fisher',garch:'GARCH'};
+ hist:{how:'Nimmt die Verluste der letzten zwei Jahre als Muster.',good:'Die echten Extremtage stecken im Muster, deshalb passt die Anzahl.',bad:'Nach ruhigen Jahren ist das Muster zu harmlos, wenn ein Sturm beginnt.'},
+ param:{how:'Geht von der Glockenkurve aus.',good:'Bei diesem Depot waren extreme Tage selten genug, dass die Glockenkurve reicht.',bad:'Echte Kurse haben öfter extreme Tage, als die Glockenkurve erlaubt. Deshalb mehr Ausreißer als versprochen.'},
+ mc:{how:'Spielt Tausende zufällige Tage durch, ebenfalls nach der Glockenkurve.',good:'Landet fast gleichauf mit der Glockenkurve, weil beide dieselbe Annahme treffen.',bad:'Mehr Rechenaufwand hilft hier nicht: Die Simulation erbt die Schwäche der Glockenkurve.'},
+ cf:{how:'Glockenkurve mit Korrektur für schiefe Verteilungen und extreme Tage.',good:'Die Korrektur fängt die extremen Tage ab, die der Glockenkurve fehlen.',bad:'Die Korrektur hängt an wenigen Extremtagen und schwankt deshalb stark.'},
+ garch:{how:'Passt den Puffer täglich an die aktuelle Unruhe an: nach Sturmtagen größer, in ruhigen Zeiten kleiner.',good:'Reagiert schnell auf Stürme und bleibt deshalb über ruhige und unruhige Phasen verlässlich.',bad:'Bei ganz plötzlichen Einbrüchen kommt auch diese Methode erst am Tag danach hinterher.'}};
 const CAREFUL='Der Puffer war größer als nötig: sicher, aber unnötig viel Geld wäre als Reserve gebunden.';
-const vdOf=m=>m.verdict!=='trifft'?m.verdict:(m.zone!=='gruen'||m.clustered)?'knapp':'trifft';
 const n1=v=>v.toLocaleString('de-DE',{maximumFractionDigits:1});
 const n0=v=>Math.round(v).toLocaleString('de-DE');
+const dIso=iso=>new Date(iso+'T12:00:00');
+const monY=iso=>dIso(iso).toLocaleDateString('de-DE',{month:'short',year:'numeric'});
+const andList=a=>a.join(', ').replace(/, ([^,]*)$/,' und $1');
+const q=s=>`„${s}“`;
+/* Zeitraum ehrlich benennen: „in den letzten 8 Jahren“, bei kurzer Historie „im letzten Jahr“ */
+const yrsTxt=n=>{const y=Math.round(n/252);return y>=2?`in den letzten ${ZW[y]||y} Jahren`:'im letzten Jahr'};
 /* Depots: dein Depot (aktuelle Gewichte) und die Beispiele */
 function btDepots(){const own={key:'own',name:'Dein Depot',tickers:D.tks,weights:D.w};return[own,...(BT.smp||[])]}
 const btDep=sel=>btDepots().find(x=>x.key===sel)||btDepots()[0];
@@ -665,65 +675,71 @@ async function loadOne(dp){const sig=btSig(dp),r=BT.res[dp.key];if(r&&r.sig===si
  try{me.data=await api('/api/backtest',{tickers:dp.tickers,weights:dp.weights})}catch(e){me.err=e.message}
  finally{me.busy=false;if(page()==='modell'&&BT.res[dp.key]===me)renderModel()}}
 async function loadBT(){if(!D)return;
- const first=btDep(BT.sel);await loadOne(first);
+ await loadOne(btDep(BT.sel));
  if(BT.queue)return;BT.queue=true;
  try{if(!BT.smp&&!BT.smpErr){try{BT.smp=await api('/api/samples')}catch(e){BT.smpErr=true}}
   for(const dp of btDepots())await loadOne(dp)}
  finally{BT.queue=false;if(page()==='modell')renderModel()}}
-/* beste Methode: trifft ohne Einschränkung, Ausreißer am nächsten an der Erwartung, bei Gleichstand kleinerer Puffer */
-function btBest(L){const ok=L.filter(m=>vdOf(m)==='trifft');const pool=ok.length?ok:L.filter(m=>vdOf(m)==='knapp');
- return pool.length?pool.slice().sort((a,b)=>Math.abs(a.x-a.expected)-Math.abs(b.x-b.expected)||a.avg-b.avg)[0]:null}
-const names=a=>a.map(m=>m.name).join(', ').replace(/, ([^,]*)$/,' und $1');
-const dIso=iso=>new Date(iso+'T12:00:00');
+/* Richtwert: die verlässliche Methode, die der Erwartung am nächsten kommt; bei Gleichstand der kleinere Puffer */
+const btRank=L=>L.slice().sort((a,b)=>Math.abs(a.x-a.expected)-Math.abs(b.x-b.expected)||a.avg-b.avg);
+const btBest=L=>btRank(L.filter(m=>m.verdict==='trifft'))[0]||null;
+/* Antwort auf die Frage oben */
+function answer(L,n,own,dp,c){const std=L.find(m=>m.key==='hist'),best=btBest(L),V=D.V,N=Math.round(1/(1-c)),yt=yrsTxt(n),
+ /* eine Zahl: beim eigenen Depot genau die der Risiko-Seite (gleiche Sicherheit, ein Tag), sonst der letzte geschätzte Wert */
+ num=m=>m.key==='hist'&&own&&c===S.conf&&S.h===1?D.his.v:m.var[m.var.length-1]*V,
+ rw=m=>`An 1 von ${N} Tagen verlierst du mehr als <b>${eur(num(m))}</b>.`,
+ nm=m=>q(MN[m.key].n),what=own?'Die Zahl auf der Risiko-Seite':'Covaras Standardzahl';
+ if(std.verdict==='trifft')return{tag:'Ja',c:'--t',h:`Ja. ${what} hat sich ${yt} bewährt.`,l:`Heute heißt das: ${rw(std)}`};
+ if(best)return{tag:'Teilweise',c:'--warn',h:`Teilweise. ${what} hat das Risiko ${yt} ${std.verdict==='unterschaetzt'?'unterschätzt':'zu vorsichtig eingeschätzt'}.`,
+  l:`Verlässlich war die Methode ${nm(best)}. Mit ihr gilt heute: ${rw(best)}`};
+ const near=btRank(L)[0];return{tag:'Vorsicht',c:'--bad',h:`Vorsicht. Keine Methode hat sich für dieses Depot ${yt} bewährt.`,
+  l:`Rechne mit größeren Schwankungen als angezeigt. Am nächsten dran war ${nm(near)}: ${rw(near)}`}}
 function renderModel(){if(!D)return;if(BT.conf==null)BT.conf=S.conf;
  const c=BT.conf,N=Math.round(1/(1-c)),deps=btDepots(),dp=btDep(BT.sel),own=dp.key==='own',r=BT.res[dp.key]||{};
  $$('#c-c button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===c));
  $('#c-d').innerHTML=deps.map(x=>`<button type="button" data-d="${esc(x.key)}" aria-pressed="${x.key===dp.key}">${esc(x.name)}</button>`).join('');
  $('#c-dd').innerHTML=own?`${D.tks.length} Positionen, Gewichte von heute.`:`${esc(dp.desc)}: `+dp.tickers.map((t,k)=>`<span class="nw">${esc(t)} ${pc(dp.weights[k]/dp.weights.reduce((a,b)=>a+b,0),0)}</span>`).join(' · ')+'. Beträge in € bei gleichem Wert wie dein Depot.';
  $('#c-s1').textContent=pc(c);$('#c-s2').textContent=`1 von ${N}`;
- const ld=!r.data;$('#c-load').hidden=!ld;$('#c-body').hidden=ld;
- if(ld){$('#c-retry').hidden=!r.err;$('#c-lh').textContent=r.err?'Der Modell-Check konnte nicht rechnen.':`Covara prüft die Methoden für „${dp.name}“ …`;
-  $('#c-lp').textContent=r.err||'Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.';
-  $('#c-h').textContent='Stimmen Covaras Risikozahlen?';$('#c-l').textContent=`Covara prüft jede Methode an der Vergangenheit von „${dp.name}“.`;return}
- const b=r.data,L=b.levels[String(c)],n=b.dates.length,best=btBest(L),bad=L.filter(m=>m.verdict==='unterschaetzt'),careful=L.filter(m=>m.verdict==='ueberschaetzt'),V=D.V;
- if(!BT.m||!L.some(m=>m.key===BT.m))BT.m=best?best.key:'hist';
- const who=own?'dein Risiko':`das Risiko von „${dp.name}“`,span=`${mon(dIso(b.dates[0]))} bis ${mon(dIso(b.dates[n-1]))}`;
- $('#c-h').textContent=best?`${best.name} trifft ${who} am besten: ${best.x} Ausreißer, erwartet waren ${n0(best.expected)}.`:`Keine Methode hat ${who} in der Vergangenheit sauber getroffen.`;
- $('#c-l').innerHTML=`Geprüft an ${n.toLocaleString('de-DE')} Handelstagen (${span}, etwa ${n1(n/252)} Jahre). `+
-  (bad.length?`<b>Unterschätzt</b> haben ${esc(names(bad))}: mehr schlechte Tage als versprochen. `:'Keine Methode hat das Risiko unterschätzt. ')+
-  (careful.length?`Zu vorsichtig waren ${esc(names(careful))}. `:'')+
-  (own?`Die Seite Risiko zeigt den historischen Wert, der hier als <b>${esc(VD[vdOf(L[0])].t.toLowerCase())}</b> abschneidet.`:'');
- $('#c-m').innerHTML=L.map(m=>{const v=VD[vdOf(m)],a=AMP[m.zone];return`<button type="button" class="cm" data-m="${m.key}" aria-pressed="${m.key===BT.m}" style="--c:var(${v.c})">
-  <span class="cm-n">${esc(m.name)}</span><span class="badge">${v.t}</span><b>${m.x}</b>
-  <span>Ausreißer, erwartet ${n0(m.expected)}</span><span class="amp" style="--c:var(${a.c})">Ampel ${a.t}</span>${m.clustered?'<span>Ausreißer kommen gehäuft</span>':''}
-  <span>Ø Puffer ${pc(m.avg,2)} · ${eur(m.avg*V)}</span></button>`}).join('');
- const sel=L.find(m=>m.key===BT.m);$('#c-gt').textContent=`${sel.name}: ${sel.x} Ausreißer in ${n.toLocaleString('de-DE')} Tagen`;
- $('#c-gs').textContent=`in € bei ${own?'heutigem Depotwert':'gleichem Wert wie dein Depot'}, ${pc(c)} Sicherheit`;
+ const ld=!r.data;$('#c-body').hidden=ld;$('#c-retry').hidden=!r.err;$('#c-a').style.removeProperty('--c');
+ if(ld){$('#c-h').textContent=r.err?'Der Modell-Check konnte nicht rechnen.':`Covara prüft die Methoden für ${q(dp.name)} …`;
+  $('#c-l').textContent=r.err||'Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.';$('#c-p').textContent='';return}
+ const b=r.data,L=b.levels[String(c)],n=b.dates.length,best=btBest(L),a=answer(L,n,own,dp,c);
+ if(!BT.m||!L.some(m=>m.key===BT.m))BT.m='hist';
+ $('#c-a').style.setProperty('--c',`var(${a.c})`);$('#c-h').innerHTML=`<span class="ans-t">${a.tag}</span> ${esc(a.h.replace(/^\S+ /,''))}`;$('#c-l').innerHTML=a.l;
+ $('#c-p').textContent=`Geprüft an ${n.toLocaleString('de-DE')} Handelstagen, ${monY(b.dates[0])} bis ${monY(b.dates[n-1])}, mit ${pc(c)} Sicherheit.`;
+ $('#c-m').innerHTML=L.map(m=>{const v=VD[m.verdict],top=m.key==='hist';return`<div class="cm${top?' top':''}" style="--c:var(${v.c})">
+  <div class="cm-h"><span class="cm-n">${MN[m.key].n}</span>${top?'<span class="cm-r" title="Diese Methode rechnet auf der Risiko-Seite">Standard</span>':''}</div><span class="cm-f">${MN[m.key].f}</span>
+  <span class="vb">${v.t}</span><p><b>${m.x}</b> schlechte Tage<br><span>${n0(m.expected)} waren zu erwarten</span></p></div>`}).join('');
+ /* Details */
+ $('#c-gm').innerHTML=L.map(m=>`<button type="button" data-m="${m.key}" aria-pressed="${m.key===BT.m}">${MN[m.key].n}</button>`).join('');
+ const sel=L.find(m=>m.key===BT.m);$('#c-gt').textContent=`${MN[sel.key].n}: ${sel.x} Ausreißer in ${n.toLocaleString('de-DE')} Tagen`;
  $('#c-w').textContent=b.window;
- $('#c-note').textContent=[b.window<500?'Wegen kurzer Kurshistorie schätzt Covara hier mit einem Jahr statt zwei.':'',
+ $('#c-note').textContent=[`Beträge in € bei ${own?'heutigem Depotwert':'gleichem Wert wie dein Depot'}.`,b.window<500?'Wegen kurzer Kurshistorie schätzt Covara hier mit einem Jahr statt zwei.':'',
   b.limited_by.length?`Der Prüfzeitraum beginnt später, weil es Kurse für ${b.limited_by.map(x=>x.name).join(', ')} erst seit ${dDE(b.limited_by[0].since)} gibt.`:'',
   'Gewichte von heute über den ganzen Zeitraum.'].filter(Boolean).join(' ');
- $('#c-ys').textContent=`${dp.name}, ${pc(c)} Sicherheit`;
- $('#c-y').innerHTML=L.map(m=>{const k=vdOf(m),v=VD[k],w=WHY[m.key];return`<li style="--c:var(${v.c})"><i aria-hidden="true"></i><div><b>${esc(m.name)}: ${v.t.toLowerCase()}.</b> ${w.how} ${k==='trifft'?w.good:k==='ueberschaetzt'?CAREFUL:w.bad}</div></li>`}).join('');
+ $('#c-y').innerHTML=L.map(m=>{const v=VD[m.verdict],w=WHY[m.key],a2=AMP[m.zone];return`<li style="--c:var(${v.c})"><i aria-hidden="true"></i><div>
+  <b>${MN[m.key].n} (${MN[m.key].f}): ${v.t.toLowerCase()}.</b> ${w.how} ${m.verdict==='trifft'?w.good:m.verdict==='ueberschaetzt'?CAREFUL:w.bad}
+  ${m.clustered?'Die Ausreißer kamen gehäuft: In unruhigen Phasen lag die Methode mehrmals kurz hintereinander daneben.':'Die Ausreißer verteilten sich über die Zeit, ohne sich zu häufen.'}
+  <span class="why-m"><span class="amp" style="--c:var(${a2.c})">Ampel ${a2.t}</span> Ø Puffer ${eur(m.avg*D.V)} (${pc(m.avg,2)})</span></div></li>`}).join('');
  renderMatrix(deps,c);
  const p4=x=>x<.0001?'< 0,0001':nf(x,4);
  $('#c-t').innerHTML=`<thead><tr><th>Methode</th><th>Ausreißer</th><th>erwartet</th><th>Quote</th><th>LR<sub>uc</sub></th><th>p Kupiec</th><th>LR<sub>ind</sub></th><th>p Christoffersen</th><th>p bed. Abdeckung</th><th>Ampel</th><th>Ø VaR</th></tr></thead><tbody>`+
-  L.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.x}</td><td>${n1(m.expected)}</td><td>${pc(m.rate,2)}</td><td>${nf(m.kupiec.lr)}</td><td>${p4(m.kupiec.p)}</td><td>${nf(m.christoffersen.lr)}</td><td>${p4(m.christoffersen.p)}</td><td>${p4(m.cc.p)}</td><td>${AMP[m.zone].t}</td><td>${pc(m.avg,2)}</td></tr>`).join('')+'</tbody>';
- checkSvg($('#c-g'))}
-/* Vergleichstabelle: Methoden × Depots, Urteil und Ausreißer gegen Erwartung; Fazit, wenn alle Depots da sind */
+  L.map(m=>`<tr><td>${MN[m.key].f}</td><td>${m.x}</td><td>${n1(m.expected)}</td><td>${pc(m.rate,2)}</td><td>${nf(m.kupiec.lr)}</td><td>${p4(m.kupiec.p)}</td><td>${nf(m.christoffersen.lr)}</td><td>${p4(m.christoffersen.p)}</td><td>${p4(m.cc.p)}</td><td>${AMP[m.zone].t}</td><td>${pc(m.avg,2)}</td></tr>`).join('')+'</tbody>';
+ srcLine();checkSvg($('#c-g'))}
+/* Vergleichstabelle: Methoden × Depots mit derselben Regel; Fazit, sobald alle Depots da sind */
 function renderMatrix(deps,c){const key=String(c),got=deps.map(dp=>{const r=BT.res[dp.key];return r&&r.data?r.data.levels[key]:null});
  $('#c-xs').textContent=`${pc(c)} Sicherheit`;
  const head=`<thead><tr><th>Methode</th>${deps.map(dp=>`<th><button type="button" class="lnk" data-d="${esc(dp.key)}" aria-pressed="${dp.key===BT.sel}">${esc(dp.name)}</button></th>`).join('')}</tr></thead>`;
- const rows=Object.keys(WHY).map(mk=>`<tr><td>${MN[mk]}</td>${deps.map((dp,j)=>{const L=got[j],r=BT.res[dp.key];
-  if(!L)return`<td class="mut">${r&&r.err?'Fehler':'…'}</td>`;const m=L.find(x=>x.key===mk),v=VD[vdOf(m)];
+ const rows=MK.map(mk=>`<tr><td>${MN[mk].n}</td>${deps.map((dp,j)=>{const L=got[j],r=BT.res[dp.key];
+  if(!L)return`<td class="mut">${r&&r.err?'Fehler':'…'}</td>`;const m=L.find(x=>x.key===mk),v=VD[m.verdict];
   return`<td><span class="vb" style="--c:var(${v.c})">${v.t}</span><small>${m.x} statt ${n0(m.expected)}</small></td>`}).join('')}</tr>`).join('');
  $('#c-x').innerHTML=head+'<tbody>'+rows+'</tbody>';
  const ready=got.filter(Boolean);
  if(ready.length<deps.length){$('#c-xl').textContent=BT.smpErr?'Die Beispieldepots konnten nicht geladen werden.':'Die übrigen Depots werden im Hintergrund geprüft …';return}
- const count=mk=>ready.filter(L=>{const k=vdOf(L.find(x=>x.key===mk));return k==='trifft'}).length,under=mk=>ready.filter(L=>L.find(x=>x.key===mk).verdict==='unterschaetzt').length;
- const keys=Object.keys(WHY),top=keys.filter(k=>count(k)===Math.max(...keys.map(count))),weak=keys.filter(k=>under(k)>=Math.ceil(ready.length/2)),nm=k=>MN[k];
- $('#c-xl').innerHTML=`<b>Fazit:</b> ${esc(names(top.map(k=>({name:nm(k)}))))} ${top.length>1?'treffen':'trifft'} bei ${count(top[0])} von ${ready.length} Depots ohne Einschränkung. `+
-  (weak.length?`${esc(names(weak.map(k=>({name:nm(k)}))))} ${weak.length>1?'unterschätzen':'unterschätzt'} das Risiko bei den meisten Depots, weil extreme Tage häufiger sind, als die Glockenkurve annimmt.`:'Keine Methode unterschätzt das Risiko bei den meisten Depots.')}
+ const ok=mk=>ready.filter(L=>L.find(x=>x.key===mk).verdict==='trifft').length,under=mk=>ready.filter(L=>L.find(x=>x.key===mk).verdict==='unterschaetzt').length;
+ const mx=Math.max(...MK.map(ok)),top=MK.filter(k=>ok(k)===mx),weak=MK.filter(k=>under(k)>ready.length/2),nm=ks=>andList(ks.map(k=>q(MN[k].n)));
+ $('#c-xl').innerHTML=`<b>Fazit:</b> ${nm(top)} ${top.length>1?'waren':'war'} bei ${mx} von ${ready.length} Depots verlässlich. `+
+  (weak.length?`${nm(weak)} ${weak.length>1?'unterschätzen':'unterschätzt'} das Risiko bei den meisten Depots, weil extreme Tage häufiger sind, als die Glockenkurve annimmt.`:'Keine Methode unterschätzt das Risiko bei den meisten Depots.')}
 /* Diagramm: Verlust je Tag (Balken, Gewinne nach unten) und VaR-Linie der gewählten Methode */
 function checkSvg(s){const W=s.clientWidth,H2=s.clientHeight;const r=BT.res[BT.sel];if(!W||!r||!r.data)return;vTip(s).hidden=true;
  const b=r.data,L=b.levels[String(BT.conf)],m=L.find(x=>x.key===BT.m),V=D.V,n=b.dates.length,sm=W<520;
@@ -740,16 +756,18 @@ function checkSvg(s){const W=s.clientWidth,H2=s.clientHeight;const r=BT.res[BT.s
  o+=`<line id="c-cur" y1="${mg.t}" y2="${mg.t+ih}" stroke="var(--ink)" stroke-dasharray="3 3" visibility="hidden"/>`;
  s.innerHTML=o;s._m={X,n,mg,iw}}
 function checkTip(s,ev){const v=s._m,r=BT.res[BT.sel];if(!v||!r||!r.data)return;const box=s.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-box.left;
- const i=Math.max(0,Math.min(v.n-1,Math.floor((x-v.mg.l)/v.iw*v.n)));const b=r.data,m=b.levels[String(BT.conf)].find(q=>q.key===BT.m),t=vTip(s),l=b.loss[i]*D.V,vv=m.var[i]*D.V;
+ const i=Math.max(0,Math.min(v.n-1,Math.floor((x-v.mg.l)/v.iw*v.n)));const b=r.data,m=b.levels[String(BT.conf)].find(q2=>q2.key===BT.m),t=vTip(s),l=b.loss[i]*D.V,vv=m.var[i]*D.V;
  const c=s.querySelector('#c-cur');if(!c)return;c.setAttribute('x1',v.X(i));c.setAttribute('x2',v.X(i));c.setAttribute('visibility','visible');
- t.innerHTML=`<b>${dDE(b.dates[i])}</b><span>${l>=0?'Verlust':'Gewinn'}: ${eur(Math.abs(l))}</span><span>VaR (${esc(m.name)}): ${eur(vv)}</span>${m.hits.includes(i)?'<span style="color:var(--bad);font-weight:600">Ausreißer</span>':''}`;
+ t.innerHTML=`<b>${dDE(b.dates[i])}</b><span>${l>=0?'Verlust':'Gewinn'}: ${eur(Math.abs(l))}</span><span>Schlechter Tag (${MN[m.key].n}): ${eur(vv)}</span>${m.hits.includes(i)?'<span style="color:var(--bad);font-weight:600">Ausreißer</span>':''}`;
  t.hidden=false;const tw=t.offsetWidth;t.style.left=Math.min(Math.max(4,v.X(i)+12),s.clientWidth-tw-4)+'px';t.style.top='8px'}
 function pickDepot(key){if(!key||key===BT.sel)return;BT.sel=key;BT.m=null;renderModel();loadBT()}
 function bindCheck(){$('#c-c').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;BT.conf=+b.dataset.v;renderModel()});
  $('#c-d').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)pickDepot(b.dataset.d)});
- $('#c-x').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pickDepot(b.dataset.d);$('#c-h').scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'})}});
- $('#c-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;BT.m=b.dataset.m;renderModel()});
+ $('#c-x').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pickDepot(b.dataset.d);$('#c-a').scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'})}});
+ $('#c-gm').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;BT.m=b.dataset.m;renderModel()});
  $('#c-retry').addEventListener('click',()=>{delete BT.res[BT.sel];loadBT()});
+ /* Diagramm erst beim Aufklappen zeichnen (vorher hat es keine Breite) */
+ $('#c-g').closest('details').addEventListener('toggle',()=>checkSvg($('#c-g')));
  const s=$('#c-g');s.addEventListener('mousemove',e=>checkTip(s,e));s.addEventListener('touchstart',e=>checkTip(s,e),{passive:true});
  s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#c-cur');if(c)c.setAttribute('visibility','hidden')})}
 function renderDepotNote(){$('#dp-now').textContent=D&&S.pf?`Aktuell geladen: ${S.src==='demo'?'Demo-Portfolio':'importiertes Depot'} mit ${S.pf.length} Positionen im Wert von ${eur(D.V)}. Ein neues Demo-Portfolio ersetzt es.`:'';if(!busy)$('#demo-pf').textContent=S.pf?'Neues Demo-Portfolio erstellen':'Demo-Portfolio erstellen'}

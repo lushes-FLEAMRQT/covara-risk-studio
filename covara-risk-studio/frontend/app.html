@@ -204,36 +204,43 @@
   </section>
 
   <section class="page" data-page="modell" hidden>
-    <h2 class="find" id="c-h">Stimmen Covaras Risikozahlen?</h2>
-    <p class="lead" id="c-l">Covara prüft jede Methode an der Vergangenheit deines Depots.</p>
+    <div class="ans" id="c-a">
+      <p class="ans-q">Kann ich den Risikozahlen für dieses Depot trauen?</p>
+      <h2 class="find" id="c-h">Covara prüft die Methoden …</h2>
+      <p class="lead" id="c-l">Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.</p>
+      <p class="small" id="c-p"></p>
+      <button class="btn" id="c-retry" type="button" hidden>Erneut versuchen</button>
+    </div>
     <div class="cbar">
       <div class="cbar-i"><span class="lbl" id="c-dl">Depot</span><div class="seg" id="c-d" role="group" aria-labelledby="c-dl"></div></div>
       <div class="cbar-i"><span class="lbl" id="c-cl">Sicherheit</span><div class="seg" id="c-c" role="group" aria-labelledby="c-cl"><button type="button" data-v="0.95" aria-pressed="false">95 %</button><button type="button" data-v="0.975" aria-pressed="false">97,5 %</button><button type="button" data-v="0.99" aria-pressed="false">99 %</button></div></div>
     </div>
     <p class="small" id="c-dd"></p>
-    <ol class="steps">
-      <li><b>Schätzen</b><span>Für jeden Handelstag im Prüfzeitraum schätzt Covara den schlechten Tag (VaR), nur mit den zwei Jahren davor, wie damals möglich.</span></li>
-      <li><b>Vergleichen</b><span>War der echte Verlust an diesem Tag größer, ist das ein Ausreißer.</span></li>
-      <li><b>Zählen</b><span>Bei <b id="c-s1">99 %</b> Sicherheit sind etwa <b id="c-s2">1 von 100</b> Tagen Ausreißer normal. Viel mehr heißt: Risiko unterschätzt. Viel weniger: zu vorsichtig.</span></li>
-    </ol>
-    <div class="loading" id="c-load" aria-live="polite"><h3 id="c-lh">Covara prüft die Methoden …</h3><p class="mut" id="c-lp">Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.</p><button class="btn" id="c-retry" type="button" hidden>Erneut versuchen</button></div>
     <div id="c-body" hidden>
       <div class="cms" id="c-m"></div>
-      <div class="panel">
-        <div class="ph"><h3 id="c-gt">Verluste und VaR</h3><span class="small" id="c-gs"></span></div>
-        <div class="lgd" aria-hidden="true"><span><i class="lg-l"></i>Geschätzter schlechter Tag (VaR)</span><span><i class="lg-d"></i>Verlust des Tages</span><span><i class="lg-d neg"></i>Ausreißer: Verlust größer als VaR</span></div>
-        <div class="fig"><svg id="c-g" tabindex="0" role="img" aria-label="Tägliche Verluste und geschätzter VaR, Ausreißer rot markiert"></svg></div>
-        <p class="small" id="c-note"></p>
-      </div>
-      <div class="panel"><div class="ph"><h3>Warum die Methoden so abschneiden</h3><span class="small" id="c-ys"></span></div><ul class="why" id="c-y"></ul></div>
-      <div class="panel"><div class="ph"><h3>Welche Methode passt zu welchem Depot?</h3><span class="small" id="c-xs"></span></div>
-        <p class="mut">Dieselbe Prüfung für dein Depot und drei Beispieldepots. Ein Klick auf eine Spalte zeigt das Depot oben im Detail.</p>
+      <details class="prof how"><summary>So prüft Covara</summary><div class="prof-b">
+        <ol class="steps">
+          <li><b>Schätzen</b><span>Für jeden Handelstag schätzt jede Methode den schlechten Tag, nur mit den zwei Jahren davor, wie damals möglich.</span></li>
+          <li><b>Vergleichen</b><span>War der echte Verlust größer, zählt der Tag als Ausreißer.</span></li>
+          <li><b>Zählen</b><span>Bei <b id="c-s1">99 %</b> Sicherheit ist etwa <b id="c-s2">1 von 100</b> Tagen ein Ausreißer normal. Liegt eine Methode ungefähr dort, ist sie verlässlich. Kleine Abweichungen sind Zufall.</span></li>
+        </ol>
+      </div></details>
+      <div class="panel"><div class="ph"><h3>Gilt das auch für andere Depots?</h3><span class="small" id="c-xs"></span></div>
         <div class="scroll"><table class="tbl cx" id="c-x"></table></div>
         <p class="mut" id="c-xl"></p>
       </div>
-      <details class="prof"><summary>Für Profis: Teststatistiken</summary><div class="prof-b">
-        <div class="scroll"><table class="tbl" id="c-t"></table></div>
-        <p class="small">Rollierender 1-Tages-VaR, Schätzfenster <span id="c-w">500</span> Handelstage, Gewichte von heute. Kupiec (1995): Anzahl der Überschreitungen (LR<sub>uc</sub>, χ² mit 1 Freiheitsgrad). Christoffersen (1998): Unabhängigkeit, Überschreitungen an Folgetagen (LR<sub>ind</sub>, χ²₁); bedingte Abdeckung LR<sub>cc</sub> = LR<sub>uc</sub> + LR<sub>ind</sub> (χ²₂). Ampel nach Basler Ausschuss (1996): Binomialwahrscheinlichkeit der Überschreitungen unter 95 % grün, unter 99,99 % gelb, sonst rot. Signifikanzniveau 5 %. GARCH: GJR-GARCH(1,1) mit gefilterter historischer Simulation, Parameter alle 21 Tage neu geschätzt.</p>
+      <details class="prof"><summary>Details anzeigen</summary><div class="prof-b">
+        <div class="ph"><h3 id="c-gt">Verluste und schlechter Tag</h3><div class="seg" id="c-gm" role="group" aria-label="Methode im Diagramm"></div></div>
+        <div class="lgd" aria-hidden="true"><span><i class="lgv"></i>Geschätzter schlechter Tag (VaR)</span><span><i class="lg-d"></i>Verlust des Tages</span><span><i class="lg-d neg"></i>Ausreißer</span></div>
+        <div class="fig"><svg id="c-g" tabindex="0" role="img" aria-label="Tägliche Verluste und geschätzter schlechter Tag, Ausreißer rot markiert"></svg></div>
+        <p class="small" id="c-note"></p>
+        <h3>Die Methoden im Einzelnen</h3>
+        <ul class="why" id="c-y"></ul>
+        <p class="small">Häufung und Ampel zählen nicht ins Urteil, zeigen aber, wie sich eine Methode in Stürmen verhält.</p>
+        <details class="prof"><summary>Für Profis: Teststatistiken</summary><div class="prof-b">
+          <div class="scroll"><table class="tbl" id="c-t"></table></div>
+          <p class="small">Rollierender 1-Tages-VaR, Schätzfenster <span id="c-w">500</span> Handelstage, Gewichte von heute. Urteil: Kupiec-Test (1995) auf 5 % (LR<sub>uc</sub>, χ²₁). Zusätzlich Christoffersen (1998): Unabhängigkeit der Überschreitungen (LR<sub>ind</sub>, χ²₁), bedingte Abdeckung LR<sub>cc</sub> = LR<sub>uc</sub> + LR<sub>ind</sub> (χ²₂); Ampel nach Basler Ausschuss (1996): Binomialwahrscheinlichkeit unter 95 % grün, unter 99,99 % gelb, sonst rot. GARCH: GJR-GARCH(1,1) mit gefilterter historischer Simulation, Parameter alle 21 Tage neu geschätzt.</p>
+        </div></details>
       </div></details>
     </div>
   </section>
