@@ -57,10 +57,10 @@ async function submit(e){e.preventDefault();err('');ok('');CV.pwHide();
 /* Demo-Zugang wie bisher */
 const demo=$('#demo');
 demo.addEventListener('click',async()=>{
- demo.disabled=true;demo.textContent='Wird geöffnet …';
- try{const r=await fetch('/api/demo-login',{method:'POST'});if(!r.ok)throw new Error();
+ demo.disabled=true;demo.textContent='Wird geöffnet …';$('#lerr').textContent='';
+ try{const r=await CV.call('/api/demo-login',{method:'POST'},()=>{demo.textContent='Server wacht auf …';$('#lerr').textContent=CV.WAKE});if(!r.ok)throw new Error(CV.httpMsg(r.status));
   if(sb)await sb.auth.signOut({scope:'local'}).catch(()=>{});location.href='/app'}
- catch(e){$('#lerr').textContent='Der Server antwortet nicht. Läuft das Backend?';demo.disabled=false;demo.textContent='Mit Demo-Zugang ansehen'}});
+ catch(e){$('#lerr').textContent=e.message;demo.disabled=false;demo.textContent='Mit Demo-Zugang ansehen'}});
 
 async function init(){
  try{sb=await supa()}catch(e){$('#lerr').textContent=e.message}

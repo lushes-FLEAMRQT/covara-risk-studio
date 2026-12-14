@@ -82,10 +82,24 @@ function authMsg(e){const c=(e&&(e.code||''))+'',m=((e&&e.message)||'')+'';
  if(T[c])return T[c];if(/rate limit/i.test(m))return T.over_email_send_rate_limit;if(/fetch|network/i.test(m))return 'Keine Verbindung zu Supabase. Bitte Internet prüfen.';
  return m?'Fehler: '+m:'Etwas ist schiefgelaufen. Bitte noch einmal versuchen.'}
 
+/* ---------- Server: lesbare Fehler und Hinweis bei langer Wartezeit ---------- */
+/* Render (kostenlos) legt den Server nach 15 Minuten ohne Besuch schlafen; das Aufwachen dauert bis zu einer Minute */
+const WAKE='Das dauert länger als sonst. Der kostenlose Server schläft nach 15 Minuten ohne Besuch ein und braucht bis zu einer Minute zum Aufwachen. Manchmal antwortet auch Yahoo Finance langsam.';
+const NET='Keine Verbindung zum Server. Prüf deine Internetverbindung und versuch es noch einmal.';
+const httpMsg=s=>s===404?'Diese Funktion kennt der Server nicht. Bitte die Seite neu laden.'
+ :s>=502&&s<=504?'Der Server ist gerade nicht erreichbar, vielleicht wacht er noch auf. Bitte in einer Minute noch einmal versuchen.'
+ :s>=500?'Auf dem Server ist ein Fehler passiert. Bitte gleich noch einmal versuchen.'
+ :s===429?'Zu viele Anfragen auf einmal. Bitte kurz warten.':'Die Anfrage hat nicht geklappt. Bitte noch einmal versuchen.';
+/* fetch mit Zeitlimit (90 s); nach 8 s ruft slow() den Hinweis auf, done() räumt ihn wieder weg */
+async function call(url,opt={},slow){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),90000),sl=slow?setTimeout(slow,8000):0;
+ try{return await fetch(url,{...opt,signal:ac.signal})}
+ catch(e){throw new Error(e.name==='AbortError'?'Der Server hat nach 90 Sekunden nicht geantwortet. Bitte noch einmal versuchen.':NET)}
+ finally{clearTimeout(to);clearTimeout(sl)}}
+
 /* Passwort anzeigen/verbergen (Auge im Eingabefeld) */
 function pwToggles(){$$('.pw-t').forEach(b=>b.addEventListener('click',()=>{const i=b.parentElement.querySelector('input'),show=i.type==='password';
  i.type=show?'text':'password';b.setAttribute('aria-pressed',show);const t=show?'Passwort verbergen':'Passwort anzeigen';b.setAttribute('aria-label',t);b.title=t;i.focus()}))}
 function pwHide(){$$('.pw input').forEach(i=>i.type='password');$$('.pw-t').forEach(b=>{b.setAttribute('aria-pressed',false);b.setAttribute('aria-label','Passwort anzeigen');b.title='Passwort anzeigen'})}
 
-window.CV={$,$$,esc,RM,rng,gen,Phi,phi,Pinv,chol,mean,sd,qu,es,covM,risk,SC,shock,eur,ek,pc,nf,nice,histSvg,rowsHtml,initMode,supa,authMsg,pwToggles,pwHide};
+window.CV={$,$$,esc,RM,rng,gen,Phi,phi,Pinv,chol,mean,sd,qu,es,covM,risk,SC,shock,eur,ek,pc,nf,nice,histSvg,rowsHtml,initMode,supa,authMsg,pwToggles,pwHide,WAKE,NET,httpMsg,call};
 })();

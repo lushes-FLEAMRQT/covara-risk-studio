@@ -35,10 +35,15 @@ async function loadState(){
 let HD=null,D=null,T=0,DATES=[];
 
 /* ---------- Server ---------- */
-async function api(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(r.status===401){location.href='/login';throw new Error('Bitte zuerst anmelden.')}
- let d=null;try{d=await r.json()}catch(e){}
- if(!r.ok)throw new Error(d&&typeof d.detail==='string'?d.detail:'Der Server antwortet nicht wie erwartet.');return d}
+/* Hinweis unten am Rand, solange mindestens eine Anfrage länger als 8 Sekunden läuft */
+let slowN=0;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait');w.textContent=CV.WAKE;w.hidden=!slowN};
+async function api(path,body){let slow=false;
+ try{const r=await CV.call(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},()=>{slow=true;wait(true)});
+  if(r.status===401){location.href='/login';throw new Error('Bitte zuerst anmelden.')}
+  let d=null;try{d=await r.json()}catch(e){}
+  /* eigene Meldungen des Servers sind deutsch; englische Standardtexte (Not Found …) ersetzt Covara */
+  if(!r.ok)throw new Error(d&&typeof d.detail==='string'&&!/^(Not Found|Method Not Allowed|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)$/.test(d.detail)?d.detail:CV.httpMsg(r.status));return d}
+ finally{if(slow)wait(false)}}
 const have=()=>HD&&S.pf.every(p=>HD.tickers.includes(p.tk));
 async function loadHist(){loadEvents(S.pf.map(p=>p.tk));if(!have())HD=await api('/api/history',{tickers:S.pf.map(p=>p.tk)});compute()}
 let busy=false;
@@ -658,7 +663,7 @@ const dur=(d,dat)=>{const w=Math.max(1,Math.round(d/7)),m=Math.round(d/30.4);
 const stEst=c=>{const e=c.estimated;if(!e.length)return'';const nm=andList(e.map(x=>esc(x.name)));
  return`davon ${pc(c.est_weight,0)} geschätzt, weil ${nm} damals noch nicht an der Börse ${e.length>1?'waren':'war'}`};
 function renderST(){if(!D)return;const r=ST.res||{},V=D.V,ld=!r.data;
- $('#s-body').hidden=ld;$('#s-retry').hidden=!r.err;$('#s-a').style.removeProperty('--c');
+ $('#s-body').hidden=ld;$('#s-retry').hidden=!r.err;$('#s-a').classList.toggle('busy',ld&&!r.err);$('#s-a').style.removeProperty('--c');
  if(ld){$('#s-h').textContent=r.err?'Die echten Krisen konnten nicht geladen werden.':'Covara lädt die Krisenkurse …';
   $('#s-l').textContent=r.err||'Zehn Jahre Kurse von Yahoo Finance, das dauert einige Sekunden.';$('#s-p').textContent='';return}
  const C=r.data.crises,w=C.reduce((a,c)=>c.loss<a.loss?c:a,C[0]);   /* Antwort: die Krise mit dem größten prozentualen Verlust */if(!ST.k||!C.some(c=>c.key===ST.k))ST.k=w.key;
@@ -769,7 +774,7 @@ function renderModel(){if(!D)return;if(BT.conf==null)BT.conf=S.conf;
  $('#c-d').innerHTML=deps.map(x=>`<button type="button" data-d="${esc(x.key)}" aria-pressed="${x.key===dp.key}">${esc(x.name)}</button>`).join('');
  $('#c-dd').innerHTML=own?`${D.tks.length} Positionen, Gewichte von heute.`:`${esc(dp.desc)}: `+dp.tickers.map((t,k)=>`<span class="nw">${esc(t)} ${pc(dp.weights[k]/dp.weights.reduce((a,b)=>a+b,0),0)}</span>`).join(' · ')+'. Beträge in € bei gleichem Wert wie dein Depot.';
  $('#c-s1').textContent=pc(c);$('#c-s2').textContent=`1 von ${N}`;
- const ld=!r.data;$('#c-body').hidden=ld;$('#c-retry').hidden=!r.err;$('#c-a').style.removeProperty('--c');
+ const ld=!r.data;$('#c-body').hidden=ld;$('#c-retry').hidden=!r.err;$('#c-a').classList.toggle('busy',ld&&!r.err);$('#c-a').style.removeProperty('--c');
  if(ld){$('#c-h').textContent=r.err?'Der Modell-Check konnte nicht rechnen.':`Covara prüft die Methoden für ${q(dp.name)} …`;
   $('#c-l').textContent=r.err||'Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.';$('#c-p').textContent='';return}
  const b=r.data,L=b.levels[String(c)],n=b.dates.length,best=btBest(L),a=answer(L,n,own,dp,c);
