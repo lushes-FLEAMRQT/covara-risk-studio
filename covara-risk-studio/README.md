@@ -141,7 +141,10 @@ Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.
 .venv/bin/python -m pytest
 ```
 
-Prüft den Import (CSV/Excel, Zahlenformate, Fehlermeldungen), die API (Login-Schutz, Import ohne Netz), den
+Prüft den Import (CSV/Excel, Zahlenformate, Fehlermeldungen), die Datenpipeline mit festen Kursen statt Yahoo
+(Euro-Umrechnung auch für Pence, Feiertage, Lücken vor dem Börsengang, Fehlermeldungen), Anmeldung und Sicherheit
+(kein Secret- oder service_role-Key im Browser, Token-Prüfung, Sitzung und Abmelden), die API (Login-Schutz, lesbare
+Fehler bei Yahoo-Ausfall, Cache, Versionsnummern an CSS/JS, Termin-Kalender aktuell), das Glossar, den
 Backtesting-Rechenkern (bekannte Werte: Basler Ampel, Kupiec von Hand, simulierte Daten), die echten Stresstests
 (Krisenfenster, kaufen und halten, Beta-Schätzung, Erholungszeit) und mit Node den Rechenkern im
 Browser (`frontend/static/core.js`). Kein Test braucht Internet.
