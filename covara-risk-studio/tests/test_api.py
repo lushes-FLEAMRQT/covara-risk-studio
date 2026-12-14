@@ -1,0 +1,55 @@
+"""Server: Schutz der Daten-Endpunkte, Demo-Zugang, Import ohne Netz (Yahoo wird ersetzt)."""
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import main
+
+
+@pytest.fixture
+def client():
+    return TestClient(main.app)
+
+
+@pytest.fixture
+def demo(client):
+    assert client.post("/api/demo-login").status_code == 200
+    return client
+
+
+def test_seiten_laden(client):
+    assert client.get("/").status_code == 200
+    assert client.get("/login").status_code == 200
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/history", {"tickers": ["AAPL", "MSFT"]}),
+    ("/api/random", {}),
+])
+def test_ohne_login_gesperrt(client, path, body):
+    r = client.post(path, json=body)
+    assert r.status_code == 401 and "anmelden" in r.json()["detail"]
+
+
+def test_app_ohne_login_leitet_um(client):
+    r = client.get("/app", follow_redirects=False)
+    assert r.status_code in (302, 303, 307)
+
+
+def test_demo_login(demo):
+    assert demo.get("/api/me").json()["demo"] is True
+
+
+def test_import_csv(demo, monkeypatch):
+    fake = lambda items: [{"symbol": it["symbol"], "ok": True, "reason": "", "name": "X", "sector": "Technologie",
+                           "currency": "USD", "last": 100.0, "days": 500, "fixed_from": None} for it in items]
+    monkeypatch.setattr(main, "resolve", fake)
+    r = demo.post("/api/import", files={"files": ("d.csv", b"Ticker;Anzahl\nAAPL;3\nMSFT;2,5\n", "text/csv")})
+    assert r.status_code == 200
+    rows = r.json()["rows"]
+    assert [(x["symbol"], x["quantity"]) for x in rows] == [("AAPL", 3), ("MSFT", 2.5)]
+
+
+def test_import_fehler_verstaendlich(demo):
+    r = demo.post("/api/import", files={"files": ("alt.xls", b"x", "application/vnd.ms-excel")})
+    assert r.status_code == 422 and "xlsx" in r.json()["detail"]
+
