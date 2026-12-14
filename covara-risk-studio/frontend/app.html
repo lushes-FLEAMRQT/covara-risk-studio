@@ -206,13 +206,17 @@
   <section class="page" data-page="modell" hidden>
     <h2 class="find" id="c-h">Stimmen Covaras Risikozahlen?</h2>
     <p class="lead" id="c-l">Covara prüft jede Methode an der Vergangenheit deines Depots.</p>
+    <div class="cbar">
+      <div class="cbar-i"><span class="lbl" id="c-dl">Depot</span><div class="seg" id="c-d" role="group" aria-labelledby="c-dl"></div></div>
+      <div class="cbar-i"><span class="lbl" id="c-cl">Sicherheit</span><div class="seg" id="c-c" role="group" aria-labelledby="c-cl"><button type="button" data-v="0.95" aria-pressed="false">95 %</button><button type="button" data-v="0.975" aria-pressed="false">97,5 %</button><button type="button" data-v="0.99" aria-pressed="false">99 %</button></div></div>
+    </div>
+    <p class="small" id="c-dd"></p>
     <ol class="steps">
-      <li><b>Schätzen</b><span>Für jeden Tag der letzten drei Jahre schätzt Covara den schlechten Tag (VaR), nur mit den zwei Jahren davor, wie damals möglich.</span></li>
+      <li><b>Schätzen</b><span>Für jeden Handelstag im Prüfzeitraum schätzt Covara den schlechten Tag (VaR), nur mit den zwei Jahren davor, wie damals möglich.</span></li>
       <li><b>Vergleichen</b><span>War der echte Verlust an diesem Tag größer, ist das ein Ausreißer.</span></li>
       <li><b>Zählen</b><span>Bei <b id="c-s1">99 %</b> Sicherheit sind etwa <b id="c-s2">1 von 100</b> Tagen Ausreißer normal. Viel mehr heißt: Risiko unterschätzt. Viel weniger: zu vorsichtig.</span></li>
     </ol>
-    <div class="ph"><span class="lbl" id="c-cl">Sicherheit</span><div class="seg" id="c-c" role="group" aria-labelledby="c-cl"><button type="button" data-v="0.95" aria-pressed="false">95 %</button><button type="button" data-v="0.975" aria-pressed="false">97,5 %</button><button type="button" data-v="0.99" aria-pressed="false">99 %</button></div></div>
-    <div class="loading" id="c-load" aria-live="polite"><h3 id="c-lh">Covara prüft die Methoden …</h3><p class="mut" id="c-lp">Lädt fünf Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.</p><button class="btn" id="c-retry" type="button" hidden>Erneut versuchen</button></div>
+    <div class="loading" id="c-load" aria-live="polite"><h3 id="c-lh">Covara prüft die Methoden …</h3><p class="mut" id="c-lp">Lädt zehn Jahre Kurse von Yahoo Finance und schätzt jeden Tag neu. Das dauert einige Sekunden.</p><button class="btn" id="c-retry" type="button" hidden>Erneut versuchen</button></div>
     <div id="c-body" hidden>
       <div class="cms" id="c-m"></div>
       <div class="panel">
@@ -220,6 +224,12 @@
         <div class="lgd" aria-hidden="true"><span><i class="lg-l"></i>Geschätzter schlechter Tag (VaR)</span><span><i class="lg-d"></i>Verlust des Tages</span><span><i class="lg-d neg"></i>Ausreißer: Verlust größer als VaR</span></div>
         <div class="fig"><svg id="c-g" tabindex="0" role="img" aria-label="Tägliche Verluste und geschätzter VaR, Ausreißer rot markiert"></svg></div>
         <p class="small" id="c-note"></p>
+      </div>
+      <div class="panel"><div class="ph"><h3>Warum die Methoden so abschneiden</h3><span class="small" id="c-ys"></span></div><ul class="why" id="c-y"></ul></div>
+      <div class="panel"><div class="ph"><h3>Welche Methode passt zu welchem Depot?</h3><span class="small" id="c-xs"></span></div>
+        <p class="mut">Dieselbe Prüfung für dein Depot und drei Beispieldepots. Ein Klick auf eine Spalte zeigt das Depot oben im Detail.</p>
+        <div class="scroll"><table class="tbl cx" id="c-x"></table></div>
+        <p class="mut" id="c-xl"></p>
       </div>
       <details class="prof"><summary>Für Profis: Teststatistiken</summary><div class="prof-b">
         <div class="scroll"><table class="tbl" id="c-t"></table></div>

@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")  # Schlüssel (z. B. GEMINI_API_KEY), nur serverseitig
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -46,6 +47,7 @@ def _page(name: str) -> HTMLResponse:
 
 
 app = FastAPI(title="Covara Risk Studio", docs_url="/api/docs", redoc_url=None)
+app.add_middleware(GZipMiddleware, minimum_size=2000)   # Kursreihen und Backtests komprimiert übertragen
 
 
 def logged_in(request: Request) -> bool:
@@ -192,6 +194,16 @@ class BacktestIn(BaseModel):
     weights: list[float] = Field(min_length=2, max_length=40)
 
 
+# Beispieldepots für den Methodenvergleich: lange Historie, klar verschiedene Charaktere
+SAMPLES = [
+    {"key": "konzentriert", "name": "Konzentriert", "desc": "Fünf Technologie-Werte, große Einzelgewichte",
+     "tickers": ["NVDA", "TSLA", "AMD", "META", "NFLX"], "weights": [30, 25, 20, 15, 10]},
+    {"key": "breit", "name": "Breit gestreut", "desc": "Zwölf große US-Aktien aus acht Branchen, gleich gewichtet",
+     "tickers": ["AAPL", "MSFT", "AMZN", "JPM", "JNJ", "XOM", "PG", "HD", "CAT", "NEE", "UNH", "V"], "weights": [1] * 12},
+    {"key": "defensiv", "name": "Defensiv", "desc": "Konsum, Gesundheit und Versorger: Firmen mit stabiler Nachfrage",
+     "tickers": ["KO", "PG", "JNJ", "PEP", "DUK", "SO", "WMT", "MCD"], "weights": [15, 15, 15, 15, 10, 10, 10, 10]},
+]
+
 BT_CACHE: dict[str, tuple[float, dict]] = {}
 BT_TTL = 6 * 3600
 BT_MIN_TEST = 250        # mindestens ein Jahr Prüftage
@@ -220,9 +232,16 @@ def run_backtest(tickers: list[str], weights: list[float]) -> dict:
     return out
 
 
+@app.get("/api/samples")
+def api_samples(request: Request):
+    """Drei Beispieldepots für den Methodenvergleich (Gewichte in Prozent bzw. gleich)."""
+    need_login(request)
+    return SAMPLES
+
+
 @app.post("/api/backtest")
 def api_backtest(body: BacktestIn, request: Request):
-    """VaR-Backtesting: alle fünf Methoden an bis zu fünf Jahren Vergangenheit, Kupiec, Christoffersen, Ampel."""
+    """VaR-Backtesting: alle fünf Methoden an bis zu zehn Jahren Vergangenheit, Kupiec, Christoffersen, Ampel."""
     need_login(request)
     return yahoo(lambda: run_backtest(body.tickers, body.weights))
 

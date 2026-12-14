@@ -71,3 +71,14 @@ def test_yahoo_fehlschlag_wird_nicht_gemerkt(monkeypatch):
     assert data._closes(["ZZTEST"], "test")["ZZTEST"] is None
     assert data._closes(["ZZTEST"], "test")["ZZTEST"] is not None   # zweiter Versuch fragt wirklich neu
     assert len(calls) == 2
+
+
+def test_beispieldepots(demo):
+    s = demo.get("/api/samples").json()
+    assert [x["key"] for x in s] == ["konzentriert", "breit", "defensiv"]
+    assert all(len(x["tickers"]) == len(x["weights"]) >= 5 for x in s)
+
+
+def test_backtest_prueft_gewichte(demo):
+    r = demo.post("/api/backtest", json={"tickers": ["AAPL", "MSFT"], "weights": [1, -1]})
+    assert r.status_code == 422 and "Gewichte" in r.json()["detail"]

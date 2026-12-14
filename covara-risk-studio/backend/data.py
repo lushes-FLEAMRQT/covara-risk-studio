@@ -19,7 +19,7 @@ import yfinance as yf
 
 CACHE_TTL = 6 * 3600
 PERIOD = "2y"            # zwei Jahre Tageskurse
-LONG = "5y"              # fünf Jahre nur für das Backtesting (mehr Prüftage)
+LONG = "10y"             # zehn Jahre nur für das Backtesting: Corona 2020 und 2022 im Prüfzeitraum
 MIN_DAYS = 400           # Aktie braucht fast volle zwei Jahre Historie
 MARKET = "^GSPC"         # S&P 500 als Markt (für Beta, Wertverlauf, Backtest)
 FX = "EURUSD=X"          # US-Dollar je Euro
@@ -234,7 +234,7 @@ def history(tickers: list[str]) -> dict:
 
 
 def long_returns(tickers: list[str]) -> dict:
-    """Tagesrenditen in Euro über fünf Jahre für das Backtesting.
+    """Tagesrenditen in Euro über zehn Jahre für das Backtesting.
 
     Gemeinsamer Zeitraum aller Positionen: Die Aktie mit der kürzesten Historie bestimmt den Start
     (limited_by), damit an jedem Prüftag das ganze Depot echte Kurse hat.

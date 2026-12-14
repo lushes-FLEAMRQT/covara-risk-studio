@@ -258,7 +258,7 @@ def run(X: np.ndarray, w: np.ndarray, dates: list[str], levels=LEVELS, window: i
     """Kompletter Backtest für ein Depot: Verlauf und Testergebnisse je Sicherheit und Methode."""
     rv = rolling_var(X, w, levels, window)
     loss = rv["loss"]
-    r5 = lambda a: np.round(np.asarray(a, dtype=float), 5).tolist()
+    r5 = lambda a: np.round(np.asarray(a, dtype=float), 4).tolist()   # 0,01 % genau reicht, hält die Antwort klein
     res = {}
     for conf in levels:
         res[f"{conf:g}"] = [{"key": k, "name": METHODS[k], "var": r5(rv["var"][conf][k]), **evaluate(loss, rv["var"][conf][k], conf)}
