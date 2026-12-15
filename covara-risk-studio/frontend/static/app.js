@@ -519,7 +519,8 @@ function renderFactors(){const f=D.f;
 /* ---------- Risiko-Wetter: Darstellung ---------- */
 const CLOUD='M15 36h19a7 7 0 0 0 .8-13.95A10 10 0 0 0 15.6 21.3 7.4 7.4 0 0 0 15 36z';
 const WICON={sun:'<circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/>',
- part:'<circle cx="18" cy="17" r="6"/><path d="M18 5v3M6 17h3M9.5 8.5l2 2M26.5 8.5l-2 2"/><path d="M17 40h18a6.5 6.5 0 0 0 .7-12.95A9 9 0 0 0 18.4 26.3 6.9 6.9 0 0 0 17 40z" fill="var(--sf)"/>',
+ /* wechselhaft: Sonne im Gelb, Wolke im Blau der Seite */
+ part:'<g style="stroke:var(--warn)"><circle cx="18" cy="17" r="6"/><path d="M18 5v3M6 17h3M9.5 8.5l2 2M26.5 8.5l-2 2"/></g><path d="M17 40h18a6.5 6.5 0 0 0 .7-12.95A9 9 0 0 0 18.4 26.3 6.9 6.9 0 0 0 17 40z" style="stroke:var(--g);fill:color-mix(in srgb,var(--g) 14%,var(--sf))"/>',
  rain:`<path d="${CLOUD}" transform="translate(0 -6)"/><path d="M18 35l-2 5M25 35l-2 5M32 35l-2 5"/>`,
  storm:`<path d="${CLOUD}" transform="translate(0 -7)"/><path d="M26 31l-5 7h6l-4 7"/>`};
 const wIcon=(lv,cls='')=>`<svg class="wi ${cls}" viewBox="0 0 48 48" aria-hidden="true" style="color:var(${WL[lv].c})">${WICON[WL[lv].ic]}</svg>`;
