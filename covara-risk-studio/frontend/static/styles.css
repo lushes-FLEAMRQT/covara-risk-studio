@@ -642,7 +642,6 @@ input:disabled{opacity:.55;cursor:not-allowed}
 /* Handy: kurzer Hinweis unten, Menü in zwei Zeilen statt seitlich versteckt */
 @media(max-width:600px){
  .wait{bottom:8px;padding:8px 12px 8px 34px;font-size:13px}.wait::before{left:11px;top:10px;width:12px;height:12px}
- .nav{flex-wrap:wrap;overflow:visible;gap:4px}.nav svg{display:none}.nav a{min-height:34px;padding:0 10px;font-size:14px}
 }
 /* Portfolio-Urteil: zwei Ampeln, ein Satz, darunter klein die Nebenangaben */
 .vd-s{font-size:18px;line-height:1.45;margin:0}
@@ -690,3 +689,26 @@ input:disabled{opacity:.55;cursor:not-allowed}
 }
 /* mittlere Breite mit Maus: aufklappen statt überlagern */
 @media(max-width:1359px),(hover:none){.ap .ap-p{position:static;margin-top:6px;box-shadow:none}}
+
+/* Handy-Kopfleiste: Zeile 1 Logo und Konto, Zeile 2 wischbares Menü; blendet sich beim Runterscrollen aus */
+@media(max-width:900px){
+ .side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"logo foot" "nav nav";align-items:center;gap:4px 12px;padding:6px 12px 4px;top:0;transition:transform .2s ease}
+ .side.hide{transform:translateY(-100%)}
+ .side .logo{grid-area:logo}
+ .side .sfoot{grid-area:foot;justify-self:end;margin:0}
+ .side .nav{grid-area:nav;display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:2px;padding:0;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+ .side .nav::-webkit-scrollbar{display:none}
+ .side .nav a{flex:0 0 auto;min-height:36px;padding:0 12px;font-size:14px}
+ .side .nav svg{display:none}
+ .sfoot .hide-m{display:none}.sfoot .only-m{display:inline}
+ .sfoot .btn.sm{min-height:34px;padding:0 14px}
+ .acct-b .av{width:34px;height:34px}
+}
+@media(max-width:900px) and (prefers-reduced-motion:reduce){.side{transition:none}}
+/* Hinweis unter den Ampeln: Maus oder Tippen */
+.amp-hint .tc{display:none}
+@media(hover:none){.amp-hint .hv{display:none}.amp-hint .tc{display:inline}}
+/* Modell-Check: fünf Methoden in einer Reihe, schmaler 3 + 2 */
+@media(min-width:1280px){#c-m{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:700px) and (max-width:1279px){#c-m{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.only-m{display:none}

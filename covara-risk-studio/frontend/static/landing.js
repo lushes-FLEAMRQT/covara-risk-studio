@@ -45,7 +45,7 @@ requestAnimationFrame(tick);
 /* Demo direkt starten (ohne Umweg über die Anmeldeseite); ohne Konten auf dem Server die Konto-Knöpfe ausblenden */
 $$('[data-demo]').forEach(b=>b.addEventListener('click',async()=>{const t=b.textContent,err=$$('[data-demo-err]');b.disabled=true;b.textContent='Wird geöffnet …';err.forEach(x=>x.textContent='');
  try{const r=await CV.call('/api/demo-login',{method:'POST'},()=>{b.textContent='Server wacht auf …';err.forEach(x=>x.textContent=CV.WAKE)});
-  if(!r.ok)throw new Error(CV.httpMsg(r.status));location.href='/app'}
+  if(!r.ok)throw new Error(CV.httpMsg(r.status));try{sessionStorage.setItem('covara-demo','1')}catch(e){}location.href='/app'}
  catch(e){b.disabled=false;b.textContent=t;err.forEach(x=>x.textContent=e.message)}}));
 fetch('/api/config').then(r=>r.json()).then(d=>{if(!d.auth)$$('[data-acc]').forEach(x=>x.hidden=true)}).catch(()=>{});
 })();

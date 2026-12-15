@@ -22,7 +22,8 @@ async function cloudSave(){if(!SB||!UID)return;const {pf,src,...settings}=S;
  syncNote(error?'Speichern fehlgeschlagen. Änderungen gehen beim Neuladen verloren.':'')}
 const syncNote=t=>{const n=$('#sync');if(n){n.textContent=t;n.hidden=!t}};
 async function loadState(){
- try{const r=await fetch('/api/me');if(r.status===401){location.href='/login';return false}if(r.ok)ME=await r.json()}catch(e){}
+ try{let r=await fetch('/api/me');if(r.status===401&&demoOn()&&await demoAgain())r=await fetch('/api/me');if(r.status===401){location.href='/login';return false}if(r.ok)ME=await r.json()}catch(e){}
+ if(ME.demo)demoMark(true);
  if(ME.demo){try{useState(JSON.parse(localStorage.getItem('covara-v4')||'null'))}catch(e){}return true}
  try{SB=await CV.supa()}catch(e){}
  const {data:{session}}=SB?await SB.auth.getSession():{data:{}};
@@ -37,10 +38,22 @@ let HD=null,D=null,T=0,DATES=[];
 /* ---------- Server ---------- */
 /* Hinweis unten am Rand, solange mindestens eine Anfrage länger als 8 Sekunden läuft */
 /* Hinweis bei langsamen Anfragen: beim ersten Kontakt kann der Server noch schlafen, danach rechnet er nur oder Yahoo ist langsam */
+/* Demo-Modus für diesen Tab merken: Schläft Render ein, vergisst der Server die Sitzung; dann öffnet Covara die Demo neu */
+const demoOn=()=>{try{return sessionStorage.getItem('covara-demo')==='1'}catch(e){return false}};
+const demoMark=on=>{try{on?sessionStorage.setItem('covara-demo','1'):sessionStorage.removeItem('covara-demo')}catch(e){}};
+async function demoAgain(){try{const r=await CV.call('/api/demo-login',{method:'POST'});return r.ok}catch(e){return false}}
+/* Handy-Kopfleiste: aktiven Menüpunkt in die Mitte wischen, beim Runterscrollen ausblenden, beim Hochscrollen zeigen */
+const MOB=matchMedia('(max-width:900px)');
+function navShow(){const n=$('.nav'),a=$('.nav a[aria-current=page]');$('.side').classList.remove('hide');if(!MOB.matches||!n||!a)return;
+ n.scrollLeft=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
+{let y0=scrollY;addEventListener('scroll',()=>{const y=scrollY,dy=y-y0,sd=$('.side');if(!MOB.matches){sd.classList.remove('hide');y0=y;return}
+ if(Math.abs(dy)<10)return;sd.classList.toggle('hide',dy>0&&y>120&&$('#acct-m').hidden);y0=y},{passive:true});
+ MOB.addEventListener('change',navShow)}
 let slowN=0,awake=false;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait'),sm=matchMedia('(max-width:600px)').matches;
  w.textContent=awake?(sm?'Die Berechnung dauert etwas länger.':'Die Berechnung dauert etwas länger, Yahoo Finance antwortet gerade langsam.'):(sm?'Der Server wacht auf, das kann bis zu einer Minute dauern.':CV.WAKE);w.hidden=!slowN};
-async function api(path,body){let slow=false;
+async function api(path,body,retried){let slow=false;
  try{const r=await CV.call(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},()=>{slow=true;wait(true)});
+  if(r.status===401&&!retried&&ME.demo&&await demoAgain())return api(path,body,true);
   if(r.status===401){location.href='/login';throw new Error('Bitte zuerst anmelden.')}
   awake=true;let d=null;try{d=await r.json()}catch(e){}
   /* eigene Meldungen des Servers sind deutsch; englische Standardtexte (Not Found …) ersetzt Covara */
@@ -72,7 +85,7 @@ let JUMP=null;
 function showPage(){const h=location.hash.slice(1);if(ALIAS[h]){if(ALIAS_AT[h])JUMP=ALIAS_AT[h];history.replaceState(null,'','#'+ALIAS[h])}
  let p=page();if(!S.pf&&!FREE.includes(p)){history.replaceState(null,'','#depot');p='depot'}
  const ready=FREE.includes(p)||!!D;$('#load').hidden=ready;$$('[data-page]').forEach(s=>s.hidden=!ready||s.dataset.page!==p);
- $$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});navShow();
  $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;$('.calc').hidden=p==='stress';renderDepotNote();if(HD)srcLine();drawAll();spy();
  if(ready&&JUMP){const el=document.getElementById(JUMP);if(el&&!el.closest('[hidden]')){JUMP=null;if(el.tagName==='DETAILS')el.open=true;requestAnimationFrame(()=>el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'}))}}}
 /* zu einer Seite und optional zu einem Abschnitt darauf */
@@ -101,7 +114,7 @@ function bind(){
  $('#cs').addEventListener('change',e=>{S.cs=e.target.value;renderCustom();save()});
  $('#cx').addEventListener('input',e=>{S.cx=+e.target.value;renderCustom();save()});
  $('#cs').innerHTML=SECT.map(s=>`<option>${esc(s)}</option>`).join('');$('#cm').value=S.cm;$('#cs').value=S.cs;$('#cx').value=S.cx;
- $('#out').addEventListener('click',async()=>{clearTimeout(saveT);if(SB){await cloudSave().catch(()=>{});await SB.auth.signOut().catch(()=>{})}
+ $('#out').addEventListener('click',async()=>{clearTimeout(saveT);demoMark(false);if(SB){await cloudSave().catch(()=>{});await SB.auth.signOut().catch(()=>{})}
   try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/'});
  bindAccount();bindCheck();bindStress()}
 /* Einstellungen → Konto: Passwort ändern, Konto löschen */
@@ -195,8 +208,8 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
  let k=-1,best=0;d.rk.share.forEach((s,j)=>{const x=s-d.w[j];if(s>1.3*d.w[j]&&s>.12&&x>best){best=x;k=j}});
  d.clumpK=k>=0?k:d.rk.share.indexOf(Math.max(...d.rk.share));
  if(k>=0){const x=Math.round(d.w[k]*2/3*100)/100,dv=(pvar(d,rew(d.w,k,x)).v-d.pv0)*kH;
-  L.push({ic:'klumpen',c:'--bad',tag:'Klumpen',imp:Math.abs(dv),h:`${nm(k)} treibt dein Risiko.`,
-   t:`${pc(d.rk.share[k],0)} deines Risikos kommen von einer Aktie mit nur ${pc(d.w[k],0)} Gewicht.`,
+  L.push({ic:'klumpen',c:'--bad',tag:'Klumpen',imp:Math.abs(dv),h:`${nm(k)} bringt im Verhältnis zu ihrem Gewicht das meiste Risiko.`,
+   t:`${pc(d.rk.share[k],0)} des Risikos bei ${pc(d.w[k],0)} Gewicht.`,
    el:`Gewicht ${pc(d.w[k],0)} → ${pc(x,0)}: ${vl()}`,...chg(dv),b:'Ausprobieren',
    go:()=>{S.wi=k;S.wx=x;S.wauto=false;save();renderAll();go('risiko','r-aktien')}})}
  /* Streuung: 5 weitere gleich gewichtete Aktien senken die firmenspezifische Varianz um n/(n+5) */
@@ -577,7 +590,7 @@ function weatherSvg(s,d){const W=s.clientWidth,H2=s.clientHeight;if(!W||!d.w2)re
  /* Termine: Linie, Marke an der x-Achse, höchstens 4 Beschriftungen; abgeschnittene Spitzen mit echtem Wert */
  const vis=evs.map((e,n)=>({e,n,j:T0+e.i})).filter(o=>o.j>=a-.5&&o.j<=b+.5);
  if(vOn('e')){for(const {e,n,j} of vis){const x=f2(X(j)),on=n===HLE;o+=`<line class="evl" data-ei="${n}" x1="${x}" x2="${x}" y1="${m.t}" y2="${base}" stroke="var(${on?'--ink':'--mut'})" stroke-width="1" opacity="${on?.9:.35}"/><circle class="evm" data-ei="${n}" cx="${x}" cy="${base}" r="${on?6:3.5}" fill="var(${e.kind==='earn'?'--g':'--ink'})" stroke="var(--sf)" stroke-width="1.5"/>`}
-  const top=[...vis].sort((p,q)=>q.e.dv-p.e.dv).slice(0,sm?2:4).sort((p,q)=>p.j-q.j),rows=[[],[],[]];
+  const top=[...vis].sort((p,q)=>q.e.dv-p.e.dv).slice(0,1),rows=[[],[],[]];
   for(const {e,j} of top){const up=F[vOn('b1')?4:vOn('b2')?3:2][e.i]*k,cl=up>hi,t=e.short+(cl?` · bis ${fmt(up)}`:''),tw=t.length*7.6+12,x=X(j),l=Math.max(m.l+2,Math.min(x-tw/2,W-4-tw));
    const r=rows.findIndex(R=>R.every(([p,q])=>l>q+4||l+tw<p-4));if(r<0)continue;rows[r].push([l,l+tw]);
    o+=`<text x="${f2(l+tw/2)}" y="${m.t+12+r*16}" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:600">${esc(t)}</text>`;
@@ -678,8 +691,10 @@ function renderWhat(){if(!D)return;const d=D,k=S.wi,cur=d.w[k],x=S.wx??cur,{v:pv
  $('#wx').value=x;$('#wxo').textContent=`${pc(x,0)} (aktuell ${pc(cur,0)})`;
  $('#b-w').innerHTML=kpi(`${hBad()} neu`,eur(v1),Math.abs(dv)<1?'unverändert':`${dv>=0?'+':'−'}${eur(Math.abs(dv))} gegenüber heute`)+kpi('Volatilität neu',pc(r.sd*SQ),`vorher ${pc(d.rk.sd*SQ)}`)+kpi('Risikoanteil',pc(r.share[k],0),`vorher ${pc(d.rk.share[k],0)}`)}
 /* Gedankenspiele: ältere Krisen, geschätzt aus Beta und Sektoren (2020 und 2022 rechnet Covara mit echten Kursen) */
+/* Beta zur Mitte ziehen (Blume 1971): ein Beta von heute sagt alte Krisen nur abgeschwächt voraus */
+const BLUME=2/3;
 const GS=SC.filter(s=>s.k==='2008'||s.k==='2000');
-function renderStress(){if(!D)return;const d=D,V=d.V,res=GS.map(s=>shock(d.betas,d.sect,d.w,s.m,s.s));if(!(S.sc<GS.length))S.sc=0;
+function renderStress(){if(!D)return;const d=D,V=d.V,bA=d.betas.map(b=>BLUME*b+(1-BLUME)),res=GS.map(s=>shock(bA,d.sect,d.w,s.m,s.s));if(!(S.sc<GS.length))S.sc=0;
  const vs=i=>{const x=(res[i].p-GS[i].m)*V;return Math.abs(x)<1?'so viel wie der ETF':`${eur(Math.abs(x))} ${x<0?'mehr':'weniger'} Verlust als der ETF`};
  $('#s-c').innerHTML=GS.map((s,i)=>`<button class="scb" data-i="${i}" aria-pressed="${i===S.sc}"><span>${s.n}</span><b>${eur(res[i].p*V)}</b><span>${pc(res[i].p,0)} · Markt ${pc(s.m,0)}</span><span class="vs">${vs(i)}</span></button>`).join('');
  const r=res[S.sc],it=d.tks.map((_,k)=>({k,l:r.per[k]*d.w[k]*V})).sort((a,b)=>a.l-b.l),mx=Math.max(...it.map(o=>Math.abs(o.l)),1);
