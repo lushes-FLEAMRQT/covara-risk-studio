@@ -33,41 +33,42 @@
 </div></header>
 
 <section class="ld-sec" aria-labelledby="ld-q"><div class="wrap">
-  <div class="ld-head"><h2 id="ld-q">Drei Fragen an dein Depot</h2><p>Probier es an einem Muster-Portfolio aus zehn bekannten Aktien über 250.000 € aus. Die Szenen wechseln von selbst, bis du klickst oder einen Regler verschiebst.</p></div>
+  <div class="ld-head"><h2 id="ld-q">Drei Fragen an dein Depot</h2><p>Probier es an einem Muster-Portfolio aus zehn bekannten Aktien über 250.000 € aus. Schritt für Schritt, in deinem Tempo.</p></div>
   <div class="stage" id="trailer">
-    <div class="chap" role="tablist" aria-label="Trailer-Szenen">
-      <button role="tab" data-s="0" aria-selected="true"><b>Der schlechte Tag</b><span>Wie viel kann ich verlieren?</span><div class="bar"><i></i></div></button>
-      <button role="tab" data-s="1" aria-selected="false"><b>Der Klumpen</b><span>Welche Aktie trägt mein Risiko?</span><div class="bar"><i></i></div></button>
-      <button role="tab" data-s="2" aria-selected="false"><b>Der Crash</b><span>Was, wenn 2008 wiederkommt?</span><div class="bar"><i></i></div></button>
+    <div class="chap" role="tablist" aria-label="Drei Fragen">
+      <button role="tab" data-s="0" aria-selected="true"><span>Frage 1</span><b>Der schlechte Tag</b></button>
+      <button role="tab" data-s="1" aria-selected="false"><span>Frage 2</span><b>Der Klumpen</b></button>
+      <button role="tab" data-s="2" aria-selected="false"><span>Frage 3</span><b>Die Krise</b></button>
     </div>
-    <div>
+    <div class="st-main">
       <section class="scene" data-scene="0">
         <div class="txt">
-          <p class="mut">An <b id="s1c" style="color:var(--ink)">99 von 100</b> Tagen verliert das Muster-Portfolio weniger als</p>
-          <div class="num" id="s1v">–</div>
-          <label class="f" for="s1r">Wie streng? Regler verschieben<input id="s1r" type="range" min="0.9" max="0.995" step="0.005" value="0.99"></label>
+          <p class="sq">Wie viel kann ich an einem schlechten Tag verlieren?</p>
+          <div class="num ls" id="s1v">–</div>
+          <p class="sw"><b>Was heißt das für dich?</b> <span id="s1t"></span></p>
+          <label class="f sx" for="s1r"><span>Wie streng? An <b id="s1c">99 von 100</b> Tagen verlierst du weniger.</span><input id="s1r" type="range" min="0.9" max="0.995" step="0.005" value="0.99"></label>
         </div>
         <div class="fig"><svg id="s1g" role="img" aria-label="Verteilung der Tagesergebnisse"></svg></div>
       </section>
       <section class="scene" data-scene="1" hidden>
         <div class="txt">
-          <p class="mut">Nvidia hat <b id="s2w" style="color:var(--ink)">10 %</b> Gewicht im Muster-Portfolio und trägt davon</p>
+          <p class="sq">Welche Aktie trägt mein Risiko?</p>
           <div class="num" id="s2v">–</div>
-          <p class="small">des gesamten Risikos.</p>
-          <p class="small">Balken: Anteil am Risiko. Blauer Strich: Gewicht, also Anteil am Geld. Reicht der Balken über den Strich, bringt die Aktie mehr Risiko, als ihr Gewicht vermuten lässt.</p>
-          <label class="f" for="s2r">Gewicht von Nvidia<input id="s2r" type="range" min="0" max="0.4" step="0.01" value="0.1"></label>
+          <p class="sw"><b>Was heißt das für dich?</b> <span id="s2t"></span></p>
+          <label class="f sx" for="s2r"><span>Gewicht von Nvidia: <b id="s2w">10 %</b></span><input id="s2r" type="range" min="0" max="0.4" step="0.01" value="0.1"></label>
         </div>
-        <div class="rows" id="s2g" aria-label="Gewicht und Risikoanteil je Aktie"></div>
+        <div><div class="rows" id="s2g" aria-label="Gewicht und Risikoanteil je Aktie"></div><p class="small">Balken: Anteil am Risiko. Blauer Strich: Anteil am Geld.</p></div>
       </section>
       <section class="scene" data-scene="2" hidden>
         <div class="txt">
-          <p class="mut">So hätte die Krise das Muster-Portfolio getroffen:</p>
-          <div class="num" id="s3v" style="color:var(--bad)">–</div>
-          <div class="seg" id="s3s" role="group" aria-label="Szenario"></div>
-          <p class="small">Geschätzt aus der typischen Reaktion jeder Aktie auf Markt und Branche. Alle zehn Aktien waren damals schon an der Börse.</p>
+          <p class="sq">Was, wenn 2008 wiederkommt?</p>
+          <div class="num ls" id="s3v">–</div>
+          <p class="sw"><b>Was heißt das für dich?</b> <span id="s3t"></span></p>
+          <div class="sx"><span>Andere Krise ansehen</span><div class="seg" id="s3s" role="group" aria-label="Krise"></div></div>
         </div>
-        <div class="rows" id="s3g"></div>
+        <div><div class="rows" id="s3g"></div><p class="small">Geschätzt mit den heutigen Aktien des Muster-Portfolios.</p></div>
       </section>
+      <div class="st-nav"><span id="st-p" aria-live="polite">Frage 1 von 3</span><div class="st-b"><button class="btn gh sm" id="st-b" type="button">Zurück</button><button class="btn sm" id="st-n" type="button">Weiter</button><button class="btn sm" type="button" data-demo id="st-d" hidden>Demo ansehen</button></div></div>
     </div>
   </div>
 </div></section>

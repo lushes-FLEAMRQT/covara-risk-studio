@@ -749,3 +749,18 @@ input:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.btn.xl{width:100%}}
 @media(min-width:601px){.ld-act .btn.xl{width:auto;flex:none}}
 .ld-intro .err:empty{display:none}
+
+/* Startseite, drei Fragen: Schritt für Schritt */
+.ld .chap>button{gap:4px}
+.ld .chap>button span{font-size:13px;font-weight:600;color:var(--mut)}
+.st-main{display:grid;background:var(--sf)}
+.ld .scene{min-height:420px;align-items:start}
+.scene .sq{font:400 clamp(26px,2.6vw,36px)/1.15 "Instrument Serif",Georgia,serif;margin:0;color:var(--ink)}
+.scene .sw{margin:0;max-width:34em}
+.scene .sw b{display:block;font-size:14px;color:var(--mut);margin-bottom:2px}
+.scene .sx{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--ln);font-size:14px;color:var(--mut)}
+.st-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--ln)}
+.st-nav>span{font-size:14px;font-weight:600;color:var(--mut)}
+.st-b{display:flex;gap:10px}
+.st-b .btn:disabled{opacity:.4;cursor:default}
+@media(max-width:600px){.st-nav{padding:12px 16px}.ld .scene{min-height:0}}

@@ -17,30 +17,37 @@ const TS=risk(sampW(.1),C0).sd*250000;
 const T1=(()=>{const g=gen(rng(3)),a=new Float64Array(10000);for(let i=0;i<a.length;i++)a[i]=TS*g()-20;return a.sort()})();
 const TR={s:0,t0:0,hold:false,idle:0,conf:.99,nv:.1,sc:0};
 
-function s1(){const v=qu(T1,TR.conf);$('#s1v').textContent=eur(v);{const N=Math.round(1/(1-TR.conf));$('#s1c').textContent=`${N-1} von ${N}`}histSvg($('#s1g'),T1,v,null,false)}
-function s2(){const w=sampW(TR.nv),r=risk(w,C0),mx=Math.max(...r.share,...w,.01);$('#s2w').textContent=pc(TR.nv,0);$('#s2v').textContent=pc(r.share[0],0);
- $('#s2g').innerHTML=rowsHtml(S10.map((u,k)=>({n:esc(u[1]),v:Math.max(0,r.share[k]),w:w[k],c:k===0?'neg':'',t:`<b>${pc(r.share[k],0)}</b>`})),mx)}
+/* „Was heißt das für dich?“: wie oft so ein schlechter Tag vorkommt (rund 252 Handelstage im Jahr) */
+const often=c=>{const n=252*(1-c);return n<=1.5?'etwa einmal im Jahr':n<=3.5?'etwa zwei- bis dreimal im Jahr':n<=8?`etwa ${Math.round(n)}-mal im Jahr`:n<=16?'etwa einmal im Monat':'etwa zweimal im Monat'};
+/* Erholung des S&P 500 nach der Krise, gezählt ab Krisenbeginn */
+const REC={'2008':'rund fünfeinhalb Jahre','2000':'rund sieben Jahre','2020':'rund sechs Monate','2022':'rund zwei Jahre'};
+function s1(){const v=qu(T1,TR.conf),N=Math.round(1/(1-TR.conf));$('#s1v').textContent=eur(-v);$('#s1c').textContent=`${N-1} von ${N}`;
+ $('#s1t').textContent=`So ein schlechter Tag kommt ${often(TR.conf)} vor. Danach erholt sich der Kurs meistens wieder.`;histSvg($('#s1g'),T1,v,null,false)}
+function s2(){const w=sampW(TR.nv),r=risk(w,C0),ord=S10.map((_,k)=>k).sort((a,b)=>r.share[b]-r.share[a]),top=ord.slice(0,3),rest=ord.slice(3),
+  sum=(a,ks)=>ks.reduce((s,k)=>s+Math.max(0,a[k]),0),rows=top.map(k=>({n:esc(S10[k][1]),v:Math.max(0,r.share[k]),w:w[k],c:k===0?'neg':'',t:`<b>${pc(r.share[k],0)}</b>`}));
+ rows.push({n:`${rest.length} andere`,v:sum(r.share,rest),w:sum(w,rest),t:`<b>${pc(sum(r.share,rest),0)}</b>`});
+ $('#s2w').textContent=pc(TR.nv,0);$('#s2v').textContent=pc(r.share[0],0);
+ $('#s2t').textContent=TR.nv<.005?'Ohne Nvidia verteilt sich das Risiko auf die übrigen Aktien.':`Nvidia ist nur ${pc(TR.nv,0)} deines Geldes, trägt aber ${pc(r.share[0],0)} des Risikos. Geht es bei Nvidia bergab, spürst du das im ganzen Depot.`;
+ $('#s2g').innerHTML=rowsHtml(rows,Math.max(...rows.map(x=>Math.max(x.v,x.w)),.01))}
 function s3(){const sc=SC[TR.sc],r=shock(BETA,SECT,sampW(.1),sc.m,sc.s);$('#s3v').textContent=eur(r.p*250000);
  $$('#s3s button').forEach((b,i)=>b.setAttribute('aria-pressed',i===TR.sc));
- const mx=Math.max(-r.p,-sc.m,.01),hi=r.per.indexOf(Math.max(...r.per)),lo=r.per.indexOf(Math.min(...r.per));
- $('#s3g').innerHTML=rowsHtml([{n:'Muster-Portfolio',v:-r.p,c:'neg',t:`<b>${pc(r.p,0)}</b>`},{n:'Markt (S&amp;P 500)',v:-sc.m,t:`<b>${pc(sc.m,0)}</b>`}],mx)+`<p class="small" style="margin-top:6px">Stärkste Aktie: ${esc(S10[hi][1])} (${pc(r.per[hi],0)}), schwächste: ${esc(S10[lo][1])} (${pc(r.per[lo],0)})</p>`}
+ $('#s3t').textContent=`In dieser Krise hätte das Muster-Portfolio etwa ${pc(-r.p,0)} verloren, der Markt ${pc(-sc.m,0)}. Danach ging es wieder aufwärts: Der S&P 500 war ${REC[sc.k]} nach Krisenbeginn wieder auf dem alten Stand.`;
+ $('#s3g').innerHTML=rowsHtml([{n:'Muster-Portfolio',v:-r.p,c:'neg',t:`<b>${pc(r.p,0)}</b>`},{n:'Markt (S&amp;P 500)',v:-sc.m,t:`<b>${pc(sc.m,0)}</b>`}],Math.max(-r.p,-sc.m,.01))}
 $('#s3s').innerHTML=SC.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s.k}</button>`).join('');
-function showScene(i){TR.s=i;TR.t0=performance.now();$$('.chap>[role=tab]').forEach(b=>{b.setAttribute('aria-selected',+b.dataset.s===i);b.querySelector('.bar i').style.width='0'});
- $$('[data-scene]').forEach(s=>s.hidden=+s.dataset.scene!==i);[s1,s2,s3][i]()}
-function tick(t){if(TR.idle&&t>TR.idle){TR.idle=0;TR.t0=t}if(!TR.hold&&!TR.idle&&!TR.stop){const p=(t-TR.t0)/7000,b=$(`.chap [data-s="${TR.s}"] .bar i`);if(b)b.style.width=Math.min(100,p*100)+'%';if(p>=1)showScene((TR.s+1)%3)}requestAnimationFrame(tick)}
-/* Läuft automatisch durch, bis jemand klickt oder einen Regler bewegt: danach bleibt die Szene stehen. Beim Drüberfahren hält er an */
-function pause(){TR.stop=true;$$('.chap .bar i').forEach(b=>b.style.width='0')}
-
-$$('.chap>[role=tab]').forEach(b=>b.addEventListener('click',()=>{showScene(+b.dataset.s);pause()}));
-{const st=$('#trailer');st.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')TR.hold=true});st.addEventListener('pointerleave',()=>{TR.hold=false;TR.t0=performance.now()-((parseFloat($(`.chap [data-s="${TR.s}"] .bar i`).style.width)||0)/100*7000)})}
-$('#s1r').addEventListener('input',e=>{TR.conf=+e.target.value;s1();pause()});
-$('#s2r').addEventListener('input',e=>{TR.nv=+e.target.value;s2();pause()});
-$('#s3s').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TR.sc=+b.dataset.i;s3();pause()});
+/* Schritt für Schritt: keine automatischen Wechsel, Weiter und Zurück, Fortschritt „Frage 1 von 3“ */
+function showScene(i){TR.s=i;$$('.chap>[role=tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.s===i));
+ $$('[data-scene]').forEach(s=>s.hidden=+s.dataset.scene!==i);[s1,s2,s3][i]();
+ $('#st-p').textContent=`Frage ${i+1} von 3`;$('#st-b').disabled=i===0;$('#st-n').hidden=i===2;$('#st-d').hidden=i!==2}
+$$('.chap>[role=tab]').forEach(b=>b.addEventListener('click',()=>showScene(+b.dataset.s)));
+$('#st-n').addEventListener('click',()=>showScene(Math.min(2,TR.s+1)));
+$('#st-b').addEventListener('click',()=>showScene(Math.max(0,TR.s-1)));
+$('#s1r').addEventListener('input',e=>{TR.conf=+e.target.value;s1()});
+$('#s2r').addEventListener('input',e=>{TR.nv=+e.target.value;s2()});
+$('#s3s').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TR.sc=+b.dataset.i;s3()});
 new ResizeObserver(()=>{if(TR.s===0)s1()}).observe($('#s1g'));
 
 CV.initMode();
 showScene(0);
-requestAnimationFrame(tick);
 
 /* Demo direkt starten (ohne Umweg über die Anmeldeseite); ohne Konten auf dem Server die Konto-Knöpfe ausblenden */
 $$('[data-demo]').forEach(b=>b.addEventListener('click',async()=>{const t=b.textContent,err=$$('[data-demo-err]');b.disabled=true;b.textContent='Wird geöffnet …';err.forEach(x=>x.textContent='');
