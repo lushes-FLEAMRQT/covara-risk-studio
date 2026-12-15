@@ -20,6 +20,8 @@ const TR={s:0,t0:0,hold:false,idle:0,conf:.99,nv:.1,sc:0};
 /* „Was heißt das für dich?“: wie oft so ein schlechter Tag vorkommt (rund 252 Handelstage im Jahr) */
 const often=c=>{const n=252*(1-c);return n<=1.5?'etwa einmal im Jahr':n<=3.5?'etwa zwei- bis dreimal im Jahr':n<=8?`etwa ${Math.round(n)}-mal im Jahr`:n<=16?'etwa einmal im Monat':'etwa zweimal im Monat'};
 /* Erholung des S&P 500 nach der Krise, gezählt ab Krisenbeginn */
+/* Überschrift von Frage 3 passend zur gewählten Krise */
+const QH={'2008':'Was, wenn 2008 wiederkommt?','2000':'Was, wenn der Dotcom-Crash wiederkommt?','2020':'Was, wenn ein Corona-Crash kommt?','2022':'Was, wenn ein Zinsschock kommt?'};
 const REC={'2008':'rund fünfeinhalb Jahre','2000':'rund sieben Jahre','2020':'rund sechs Monate','2022':'rund zwei Jahre'};
 function s1(){const v=qu(T1,TR.conf),N=Math.round(1/(1-TR.conf));$('#s1v').textContent=eur(-v);$('#s1c').textContent=`${N-1} von ${N}`;
  $('#s1t').textContent=`So ein schlechter Tag kommt ${often(TR.conf)} vor. Danach erholt sich der Kurs meistens wieder.`;histSvg($('#s1g'),T1,v,null,false)}
@@ -29,9 +31,9 @@ function s2(){const w=sampW(TR.nv),r=risk(w,C0),ord=S10.map((_,k)=>k).sort((a,b)
  $('#s2w').textContent=pc(TR.nv,0);$('#s2v').textContent=pc(r.share[0],0);
  $('#s2t').textContent=TR.nv<.005?'Ohne Nvidia verteilt sich das Risiko auf die übrigen Aktien.':`Nvidia ist nur ${pc(TR.nv,0)} deines Geldes, trägt aber ${pc(r.share[0],0)} des Risikos. Geht es bei Nvidia bergab, spürst du das im ganzen Depot.`;
  $('#s2g').innerHTML=rowsHtml(rows,Math.max(...rows.map(x=>Math.max(x.v,x.w)),.01))}
-function s3(){const sc=SC[TR.sc],r=shock(BETA,SECT,sampW(.1),sc.m,sc.s);$('#s3v').textContent=eur(r.p*250000);
+function s3(){const sc=SC[TR.sc],r=shock(BETA,SECT,sampW(.1),sc.m,sc.s);$('#s3q').textContent=QH[sc.k]||`Was, wenn ${sc.k} wiederkommt?`;$('#s3v').textContent=eur(r.p*250000);
  $$('#s3s button').forEach((b,i)=>b.setAttribute('aria-pressed',i===TR.sc));
- $('#s3t').textContent=`In dieser Krise hätte das Muster-Portfolio etwa ${pc(-r.p,0)} verloren, der Markt ${pc(-sc.m,0)}. Danach ging es wieder aufwärts: Der S&P 500 war ${REC[sc.k]} nach Krisenbeginn wieder auf dem alten Stand.`;
+ $('#s3t').textContent=`In dieser Krise hätte das Muster-Portfolio etwa ${pc(-r.p,0)} verloren, der Markt ${pc(-sc.m,0)}. Danach ging es wieder aufwärts: Der S&P 500 war ${REC[sc.k]} nach Krisenbeginn wieder auf dem alten Stand (in Dollar gerechnet).`;
  $('#s3g').innerHTML=rowsHtml([{n:'Muster-Portfolio',v:-r.p,c:'neg',t:`<b>${pc(r.p,0)}</b>`},{n:'Markt (S&amp;P 500)',v:-sc.m,t:`<b>${pc(sc.m,0)}</b>`}],Math.max(-r.p,-sc.m,.01))}
 $('#s3s').innerHTML=SC.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s.k}</button>`).join('');
 /* Schritt für Schritt: keine automatischen Wechsel, Weiter und Zurück, Fortschritt „Frage 1 von 3“ */

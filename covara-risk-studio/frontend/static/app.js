@@ -464,9 +464,9 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  $('#o-h').textContent=`Risikoklasse ${sri} von 7 · ${SRIN[sri]}`;
  $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${tlSvg(a.l)}<div>${a.p}</div></div></li>`}).join('');
  /* Details: Depot gegen ETF, besserer Wert mit ✓ */
- const ck=(a,b,lo)=>{const ok=lo?a<=b:a>=b;return ok?['<span class="ok"> ✓</span>','']:['','<span class="ok"> ✓</span>']};
+ const ck=(a,b,lo,f)=>{if(f&&f(a)===f(b))return['',''];const ok=lo?a<=b:a>=b;return ok?['<span class="ok"> ✓</span>','']:['','<span class="ok"> ✓</span>']};
  $('#o-tb').innerHTML='<thead><tr><th class="l"></th><th>Dein Depot</th><th>S&amp;P-500-ETF</th></tr></thead><tbody>'+[['Rendite pro Jahr',d.retA,d.ixA,false,v=>pc(v,1)],['Schwankung pro Jahr',d.volA,d.etf.vol,true,v=>pc(v,0)],[`${hVery()}: Verlust`,d.his.v,d.etf.v,true,lsM]]
-  .map(([l,a,b,lo,f])=>{const m=ck(a,b,lo);return`<tr><td class="l">${l}</td><td>${f(a)}${m[0]}</td><td>${f(b)}${m[1]}</td></tr>`}).join('')+'</tbody>';
+  .map(([l,a,b,lo,f])=>{const m=ck(a,b,lo,f);return`<tr><td class="l">${l}</td><td>${f(a)}${m[0]}</td><td>${f(b)}${m[1]}</td></tr>`}).join('')+'</tbody>';
  /* drei wichtigste Punkte */
  $('#o-lv').innerHTML=d.levers.map(lvHtml).join('');
  /* zwei Karten: sehr schlechter Zeitraum (VaR und Expected Shortfall in einem Satz) und Jahr mit Verlust */
@@ -486,7 +486,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  /* Risiko: Verlust */
  {const q=d.his.v/d.etf.v,cmp=q>=1.1?`rund ${pc(Math.round((q-1)*20)/20,0)} mehr als`:q<=.9?`rund ${pc(Math.round((1-q)*20)/20,0)} weniger als`:'etwa so viel wie';
  $('#r-h').textContent=`${d.mean.f} verlierst du ${hT()} mehr als ${eur(d.his.v)}. Das ist ${cmp} bei einem S&P-500-ETF in gleicher Höhe (${eur(d.etf.v)}).`}
- $('#r-k').innerHTML=kpi(`${hBad()} (Value at Risk)`,ls(d.his.v),`${odds()} verlierst du weniger. ${d.mean.f} wird es mehr.`)+kpi('Expected Shortfall',ls(d.his.e),`So viel sind es im Schnitt ${d.mean.per}.`)+kpi('Volatilität p.a.',pc(d.volA),'typische Schwankung über ein Jahr')+kpi('Verlust nach 1 Jahr',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`);
+ $('#r-k').innerHTML=kpi(`${hBad()} (Value at Risk)`,ls(d.his.v),`${odds()} verlierst du weniger. ${d.mean.f} wird es mehr.`)+kpi('Expected Shortfall',ls(d.his.e),`So viel sind es im Schnitt ${d.mean.per}.`)+kpi('Volatilität p.a.',pc(d.volA),'typische Schwankung über ein Jahr')+kpi('Jahr mit Verlust',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`);
  $('#r-hs').textContent=`Historische Simulation · ${d.Lh.length} Zeiträume à ${S.h} ${S.h>1?'Tage':'Tag'}`;
  const fin=x=>isFinite(x)?eur(x):'–';
  $('#r-meth').innerHTML=`<thead><tr><th class="l">Methode</th><th>Value at Risk</th><th>Expected Shortfall</th></tr></thead><tbody>${[['Historisch',d.his],['Parametrisch',d.par],['Monte Carlo',d.mc],['Cornish-Fisher',d.cf]].map(([n,x])=>`<tr><td class="l">${n}</td><td>${fin(x.v)}</td><td>${fin(x.e)}</td></tr>`).join('')}<tr><td class="l">Schiefe · Überschuss-Wölbung</td><td colspan="2">${nf(d.skew)} · ${nf(d.kurt)}</td></tr></tbody>`;
@@ -728,7 +728,7 @@ async function loadST(){if(!D)return;const sig=stSig(),r=ST.res;if(r&&r.sig===si
 /* Dauer in Alltagssprache */
 /* nom: „9 Monate“ (Erholungszeit: …), dat: „9 Monaten“ (nach …) */
 const dur=(d,dat)=>{const w=Math.max(1,Math.round(d/7)),m=Math.round(d/30.4);
- return d<45?(w===1?(dat?'einer Woche':'1 Woche'):`${w} ${dat?'Wochen':'Wochen'}`):d<700?`${m} ${dat?'Monaten':'Monate'}`:`${nf(d/365,1)} ${dat?'Jahren':'Jahre'}`};
+ return d<45?(w===1?(dat?'einer Woche':'1 Woche'):`${w} ${dat?'Wochen':'Wochen'}`):d<700?(m===1?(dat?'einem Monat':'1 Monat'):`${m} ${dat?'Monaten':'Monate'}`):`${nf(d/365,1)} ${dat?'Jahren':'Jahre'}`};
 const stEst=c=>{const e=c.estimated;if(!e.length)return'';const nm=andList(e.map(x=>esc(x.name)));
  return`davon ${pc(c.est_weight,0)} geschätzt, weil ${nm} damals noch nicht an der Börse ${e.length>1?'waren':'war'}`};
 function renderST(){if(!D)return;const r=ST.res||{},V=D.V,ld=!r.data;
