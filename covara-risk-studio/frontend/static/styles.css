@@ -783,3 +783,8 @@ input:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.ld nav.top a[href*="registrieren"]{display:none}}
 .wev li[hidden]{display:none}
 @media(max-width:600px){#o-tb td:first-child{white-space:normal;padding-right:10px}#o-tb th,#o-tb td{padding-inline:4px}}
+
+/* Portfolio ②: „Depot bearbeiten“ und „Anderes Depot laden“ nebeneinander */
+.q-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.q .q-act .btn{margin-left:0}
+@media(max-width:600px){.q-act{margin-left:0}}

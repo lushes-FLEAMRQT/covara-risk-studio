@@ -228,7 +228,7 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
  if(d.f&&d.f.idio>.15){const q=n/(n+5),v=d.rk.v,nv=v-d.f.idio*v*(1-q),ni=d.f.idio*q*v/nv,mu=d.w.reduce((a,x,j)=>a+x*d.mus[j],0),dv=(d.V*(d.z*Math.sqrt(nv)*sh-mu*S.h)-d.pv0)*kH;
   L.push({ic:'streu',c:'--warn',tag:'Streuung',imp:Math.abs(dv),h:'Viel Risiko hängt an einzelnen Firmen.',
    t:`Ein großer Teil der Schwankung kommt nicht vom Markt, sondern von einzelnen Firmen. Mit mehr Aktien gleicht sich das teilweise aus, der schlechte Tag würde etwa ${eur(-dv)} kleiner.`,
-   el:`5 Aktien mehr, gleich gewichtet: ${vl()}`,...chg(dv),b:'Depot ändern',go:()=>go('depot')})}
+   el:`5 Aktien mehr, gleich gewichtet: ${vl()}`,...chg(dv),b:'Depot bearbeiten',go:openEdit})}
  /* Stil: Faktor mit |t| ≥ 2 und größtem |Beta|, Wirkung = |Beta| × 10 % × Depotwert */
  const sig=d.f?d.f.st.filter(x=>x.k!=='MKT'&&Math.abs(x.t)>=2).sort((a,b)=>Math.abs(b.b)-Math.abs(a.b)):[];
  if(false&&sig[0]){const f=sig[0],tl=f.b>0?f.p:f.m,e=Math.abs(f.b)*.1*d.V;
@@ -484,7 +484,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  const k2=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
  $('#p-t').innerHTML=S.pf.map((p,k)=>`<tr><td class="l"><span class="tk">${tk(k)}</span> <span class="mut">${nm(k)}</span></td><td class="l hide-s">${esc(d.sect[k])}</td><td>${p.sh.toLocaleString('de-DE')}</td><td class="hide-s">${k2(d.last[k])}</td><td>${eur(d.val[k])}</td><td>${pc(d.w[k])}</td></tr>`).join('');
  $('#p-f').innerHTML=`<tr><td class="l">Gesamt</td><td class="hide-s"></td><td></td><td class="hide-s"></td><td>${eur(V)}</td><td>100 %</td></tr>`;
- $('#p-src').textContent=`${S.src==='demo'?'Demo-Portfolio':'Importiertes Depot'} · bewertet mit dem Schlusskurs vom ${DATES[T-1].toLocaleDateString('de-DE')}, in Euro umgerechnet.`;
+ $('#p-src').textContent=`${SRCN[S.src]||'Importiertes Depot'} · bewertet mit dem Schlusskurs vom ${DATES[T-1].toLocaleDateString('de-DE')}, in Euro umgerechnet.`;
  const se=Object.entries(d.sec).sort((a,b)=>b[1]-a[1]);$('#p-s').innerHTML=rowsHtml(se.map(([s,v])=>({n:esc(s),v,t:`<b>${pc(v,0)}</b>`})),se[0][1]);
  /* Kennzahlen, Profi-Kennzahlen eingeklappt */
  $('#k-k').innerHTML=kpi('Sharpe Ratio',nf(d.sharpe),'Rendite über dem Zins je Einheit Schwankung. Über 1 gilt als gut.')+kpi('Beta',nf(d.beta),`Bewegt sich der S&amp;P 500 um 10 %, bewegt sich dein Depot im Schnitt um ${pc(Math.abs(d.beta)*.1,0)}.`)+kpi('Gleichlauf',nf(d.ac),'mittlere Korrelation deiner Aktien. 0: unabhängig, 1: laufen im Gleichschritt.');
@@ -933,7 +933,8 @@ function bindCheck(){$('#c-c').addEventListener('click',e=>{const b=e.target.clo
  $('#c-g').closest('details').addEventListener('toggle',()=>checkSvg($('#c-g')));
  const s=$('#c-g');s.addEventListener('mousemove',e=>checkTip(s,e));s.addEventListener('touchstart',e=>checkTip(s,e),{passive:true});
  s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#c-cur');if(c)c.setAttribute('visibility','hidden')})}
-function renderDepotNote(){$('#dp-now').textContent=D&&S.pf?`Aktuell geladen: ${S.src==='demo'?'Demo-Portfolio':'importiertes Depot'} mit ${S.pf.length} Positionen im Wert von ${eur(D.V)}. Ein neues Demo-Portfolio ersetzt es.`:'';if(!busy)$('#demo-pf').textContent=S.pf?'Neues Demo-Portfolio erstellen':'Demo-Portfolio erstellen'}
+const SRCN={demo:'Demo-Portfolio',import:'Importiertes Depot',edit:'Selbst zusammengestelltes Depot'};
+function renderDepotNote(){$('#dp-now').textContent=D&&S.pf?`Aktuell geladen: ${(SRCN[S.src]||'Importiertes Depot').replace(/^./,c=>c.toLowerCase())} mit ${S.pf.length} Positionen im Wert von ${eur(D.V)}. Ein neues Demo-Portfolio ersetzt es.`:'';if(!busy)$('#demo-pf').textContent=S.pf?'Neues Demo-Portfolio erstellen':'Demo-Portfolio erstellen'}
 function drawAll(){if(!D)return;const d=D,p=page();
  if(p==='portfolio'){lineSvg($('#o-eq'),[{k:'ink',v:d.eq,label:'Portfolio',w:2.4},{k:'g',v:d.ix,label:'S&amp;P 500'}]);
   lineSvg($('#k-dd'),[{k:'bad',v:d.dd}],{area:1,fmt:v=>pc(v,0),mark:{i:d.mddi,v:d.mdd,t:`${pc(d.mdd)} am ${DATES[Math.max(0,d.mddi-1)].toLocaleDateString('de-DE')}`}})}
@@ -1005,23 +1006,28 @@ function confirmMap(){for(const t of IMP.tables){const m=curMap(t);
   if(m.name==null&&m.isin==null&&m.ticker==null){$('#map-err').textContent=`${t.file}: Bitte Name, ISIN oder Ticker wählen.`;return}
   IMP.map[t.file]=m}
  $('#map-err').textContent='';runImport()}
-function openCheck(){renderCheck();const d=$('#imp-dlg');if(!d.open)d.showModal()}
+function openCheck(edit){IMP.edit=!!edit;$('#imp-h').textContent=edit?'Depot bearbeiten':'Positionen prüfen';$('#imp-hint').hidden=!edit;
+ renderCheck();const d=$('#imp-dlg');if(!d.open)d.showModal()}
+/* Aktuelles Depot bearbeiten: Stückzahlen ändern, Aktien entfernen oder hinzufügen. Gleiche Tabelle wie beim Import, schon mit dem Depot gefüllt. */
+function openEdit(){if(!D||!HD||!S.pf)return;
+ IMP.rows=S.pf.map(p=>{const i=HD.tickers.indexOf(p.tk);return{id:++IMP.seq,src:niceName(HD.names[i])||p.tk,sym:p.tk,qty:p.sh,ok:true,last:HD.last[i],cur:HD.sectors[i]||'',sector:null,name:null}});
+ IMP.tables=[];IMP.warn=[];openCheck(true)}
 function rowHtml(r){const v=r.ok&&r.qty?r.qty*r.last:null;
  const st=r.checking?'<span class="mut">wird geprüft …</span>':r.ok?`<span class="okk">✓</span> ${esc(r.cur||'')}${r.sector?' · '+esc(r.sector):''}`:`<span class="bad">✗</span> ${esc(r.reason||'nicht geprüft')}`;
  return`<tr data-id="${r.id}" class="${r.ok?'':'no'}"><td class="l nm"><b>${esc(r.src||r.name||'–')}</b>${r.ok&&r.name&&r.name!==r.src?`<span class="small">${esc(r.name)}</span>`:''}${r.note?`<span class="small note">${esc(r.note)}</span>`:''}</td>
- <td class="l" data-l="Yahoo-Symbol"><input class="sym" value="${esc(r.sym)}" aria-label="Yahoo-Symbol" spellcheck="false" autocapitalize="characters"></td>
+ <td class="l" data-l="Yahoo-Symbol"><input class="sym" value="${esc(r.sym)}" placeholder="z. B. MSFT" aria-label="Yahoo-Symbol" spellcheck="false" autocapitalize="characters"></td>
  <td data-l="Stück"><input class="qty" inputmode="decimal" value="${qf(r.qty)}" aria-label="Stückzahl"></td>
  <td class="hide-s">${r.ok?e2(r.last):'–'}</td><td class="val" data-l="Wert">${v!=null?eur(v):'–'}</td><td class="l st">${st}</td>
  <td class="rm"><button type="button" class="x" aria-label="Zeile entfernen">×</button></td></tr>`}
 function renderCheck(){$('#imp-remap').hidden=!IMP.tables.length;$('#imp-t').innerHTML=IMP.rows.map(rowHtml).join('')||'<tr><td colspan="7" class="mut l">Keine Positionen. Mit „Zeile hinzufügen“ manuell ergänzen.</td></tr>';
  $('#imp-warn').innerHTML=(IMP.warn||[]).map(w=>`<li>${esc(w)}</li>`).join('');sumCheck()}
 function sumCheck(){const ok=IMP.rows.filter(r=>r.ok&&r.qty>0),tot=ok.reduce((a,r)=>a+r.qty*r.last,0),bad=IMP.rows.length-ok.length;
- $('#imp-sum').textContent=`${IMP.rows.length} Positionen erkannt · ${ok.length} gültig${bad?` · ${bad} mit Problem`:''}`;
+ $('#imp-sum').textContent=`${IMP.rows.length} ${IMP.edit?'Aktien im Depot':'Positionen erkannt'} · ${ok.length} gültig${bad?` · ${bad} mit Problem`:''}`;
  $('#imp-tot').innerHTML=ok.length?`Depotwert <b>${eur(tot)}</b>`:'';
  const busyRow=IMP.rows.some(r=>r.checking),n=new Set(ok.map(r=>r.sym)).size;
  $('#imp-ok').disabled=n<2||busyRow;$('#imp-ok').title=n<2?'Mindestens zwei gültige Positionen nötig':''}
 async function recheck(r){r.checking=true;renderCheck();
- try{const [c]=await api('/api/resolve',{items:[{symbol:r.sym||null,isin:null}]});Object.assign(r,{sym:c.symbol||r.sym,ok:c.ok,reason:c.reason,name:c.name,last:c.last,cur:c.currency,sector:c.sector,note:null})}
+ try{const [c]=await api('/api/resolve',{items:[{symbol:r.sym||null,isin:null}]});Object.assign(r,{sym:c.symbol||r.sym,ok:c.ok,reason:c.reason,name:c.name,last:c.last,cur:c.currency,sector:c.sector,note:null});if(c.ok&&r.src==='Neue Position'&&c.name)r.src=niceName(c.name)}
  catch(e){Object.assign(r,{ok:false,reason:e.message})}
  r.checking=false;renderCheck()}
 async function acceptImport(){const m=new Map();
@@ -1031,8 +1037,8 @@ async function acceptImport(){const m=new Map();
  try{const hd=await api('/api/history',{tickers:pf.map(p=>p.tk)});loadEvents(hd.tickers);
   pf.forEach(p=>p.tk=hd.tickers[pf.indexOf(p)]);
   pf.sort((a,b)=>b.sh*hd.last[hd.tickers.indexOf(b.tk)]-a.sh*hd.last[hd.tickers.indexOf(a.tk)]);
-  HD=hd;S.pf=pf;S.src='import';S.wx=null;S.wi=null;S.wauto=true;compute();save();srcLine();
-  $('#imp-dlg').close();IMP.files=[];renderFiles();location.hash='portfolio'}
+  const ed=IMP.edit;HD=hd;S.pf=pf;S.src=ed?'edit':'import';S.wx=null;S.wi=null;S.wauto=true;compute();save();srcLine();
+  $('#imp-dlg').close();if(!ed){IMP.files=[];renderFiles()}go('portfolio')}
  catch(e){$('#imp-sum').textContent=e.message}
  finally{ok.textContent='Übernehmen';sumCheck()}}
 /* Gemini nur, wenn der Server einen Schlüssel hat; Hinweis zum Datenschutz */
@@ -1053,6 +1059,7 @@ function bindImport(){features();const fi=$('#imp-f'),dz=$('#imp-drop');
  $('#imp-add').addEventListener('click',()=>{IMP.rows.push({id:++IMP.seq,src:'Neue Position',sym:'',qty:null,ok:false,reason:'Symbol eintragen'});renderCheck();
   const ins=$$('#imp-t .sym');ins[ins.length-1]?.focus()});
  $('#imp-ok').addEventListener('click',acceptImport);
+ $('#p-edit').addEventListener('click',openEdit);
  $('#imp-x').addEventListener('click',()=>$('#imp-dlg').close());
  $('#imp-remap').addEventListener('click',openMap);
  $('#map-b').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;const t=IMP.tables[+s.dataset.t],m=curMap(t),v=s.value===''?null:+s.value;

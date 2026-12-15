@@ -101,7 +101,7 @@
     <a class="o-wl" id="o-wb" href="#vola"></a>
 
     <!-- 2. Was steckt drin? -->
-    <div class="q"><span class="q-n">2</span><h3>Was steckt drin?</h3><a class="btn gh sm" href="#depot">Anderes Depot laden</a></div>
+    <div class="q"><span class="q-n">2</span><h3>Was steckt drin?</h3><span class="q-act"><button type="button" class="btn sm" id="p-edit">Depot bearbeiten</button><a class="btn gh sm" href="#depot">Anderes Depot laden</a></span></div>
     <div class="t21">
       <div class="panel scroll"><div class="ph"><h3>Positionen</h3><span class="small" id="p-h"></span></div><table class="tbl hold"><thead><tr><th>Aktie</th><th class="l hide-s">Sektor</th><th>Stück</th><th class="hide-s">Kurs</th><th>Wert</th><th>Anteil</th></tr></thead><tbody id="p-t"></tbody><tfoot id="p-f"></tfoot></table>
         <p class="small" id="p-src"></p></div>
@@ -306,6 +306,7 @@
 <dialog class="dlg" id="imp-dlg" aria-labelledby="imp-h">
   <div class="ph"><h3 id="imp-h">Positionen prüfen</h3><button type="button" class="x" id="imp-x" aria-label="Schließen">×</button></div>
   <p class="small" id="imp-sum" aria-live="polite"></p>
+  <p class="small mut" id="imp-hint" hidden>Ändere Stückzahlen, entferne Aktien mit × oder füge neue hinzu. Für eine neue Aktie trägst du ihr Yahoo-Symbol ein, zum Beispiel MSFT (Microsoft), NVDA (Nvidia), AMZN (Amazon) oder SAP.DE (SAP). Covara rechnet danach alles neu.</p>
   <ul class="imp-warn small" id="imp-warn"></ul>
   <div class="scroll"><table class="tbl impt"><thead><tr><th class="l">Wertpapier</th><th class="l">Yahoo-Symbol</th><th>Stück</th><th class="hide-s">Kurs</th><th>Wert</th><th class="l">Status</th><th><span class="sr">Entfernen</span></th></tr></thead><tbody id="imp-t"></tbody></table></div>
   <div class="imp-act"><button type="button" class="btn gh sm" id="imp-add">Zeile hinzufügen</button><button type="button" class="btn gh sm" id="imp-remap" hidden>Spalten anders zuordnen</button></div>
