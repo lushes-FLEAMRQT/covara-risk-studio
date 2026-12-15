@@ -46,7 +46,7 @@
     <div><h1 id="ptitle">Übersicht</h1><p class="small src" id="src" aria-live="polite">Kurse werden geladen …</p></div>
     <div class="ctl">
       <div class="f dv"><span>Depotwert</span><b id="gv">–</b></div>
-      <a class="f dv rlink" href="#einstellungen" title="Wie streng Covara misst. In den Einstellungen änderbar."><span id="gr-l">Maßstab</span><b id="gr">–</b></a>
+      <a class="f dv rlink" href="#einstellungen" title="Die Risikozahl in Euro gilt für diesen Fall: So viel kann es an einem schlechten Tag kosten, wie er etwa einmal unter 100 Tagen vorkommt. In den Einstellungen änderbar."><span id="gr-l">Risikozahl gilt für</span><b id="gr">–</b></a>
     </div>
   </div>
 
@@ -87,9 +87,10 @@
     <div class="q"><span class="q-n">1</span><h3>Wie riskant ist mein Depot?</h3></div>
     <div class="panel vd">
       <div class="vd-t">
-        <div class="vd-b"><span class="amp" id="o-amp"></span><span class="amp sri" id="o-sri" title="Eingeteilt nach der Schwankung pro Jahr, so wie im Basisinformationsblatt von Fonds und ETFs (Skala 1 bis 7)."></span><a class="wb" id="o-wb" href="#vola" title="Zum Risiko-Wetter"></a></div>
+        <div class="vd-b"><span class="amp" id="o-amp"></span><span class="amp" id="o-amp2"></span></div>
         <h2 class="find" id="o-h">–</h2>
-        <p class="mut" id="o-ret"></p>
+        <p class="vd-s" id="o-ret"></p>
+        <div class="vd-b vd-x"><span class="amp sri" id="o-sri" title="Eingeteilt nach der Schwankung pro Jahr, so wie im Basisinformationsblatt von Fonds und ETFs (Skala 1 bis 7)."></span><a class="wb" id="o-wb" href="#vola" title="Zum Risiko-Wetter"></a></div>
       </div>
       <div class="vd-c" id="o-cmp"></div>
     </div>
@@ -146,7 +147,7 @@
       </div>
     </div>
 
-    <div class="rsec" id="r-faktoren">
+    <details class="prof rsec" id="r-faktoren"><summary>Für Profis: Faktoren (worauf dein Depot setzt)</summary><div class="prof-b">
       <h2 class="find">Was steckt dahinter?</h2>
       <p class="lead" id="f-h"></p>
       <div class="t21">
@@ -162,7 +163,7 @@
         <div class="scroll"><table class="tbl" id="f-tt"></table></div>
         <p class="small">Methode: OLS-Regression der Tagesrenditen auf 6 Faktoren aus ETF-Kursen in Euro. Markt = S&amp;P 500 · Größe = IWM − S&amp;P 500 · Value = IVE − IVW · Momentum = MTUM, Qualität = QUAL, Geringe Schwankung = USMV, jeweils − S&amp;P 500.</p>
       </div></details>
-    </div>
+    </div></details>
     <p class="small disc">Hebel zeigen, was eine Änderung bewirken würde. Das ist keine Anlageberatung.</p>
   </section>
 
@@ -182,13 +183,14 @@
       <div class="panel"><div class="ph"><h3>Was kommt</h3><span class="small">nächste 90 Tage</span></div><ul class="wev" id="v-ev"></ul></div>
       <div class="panel"><div class="ph"><h3>Sturmtreiber</h3><span class="small">nächste Woche</span></div><div class="lgd" aria-hidden="true"><span><i class="lg-b"></i>Anteil an der Unruhe</span><span><i class="lg-m"></i>Gewicht (Anteil am Geld)</span><span><i class="lg-b neg"></i>deutlich mehr als das Gewicht</span></div><div class="rows" id="v-dr"></div><p id="v-drl"></p><button type="button" class="btn gh sm" id="v-drb">Ausprobieren</button></div>
     </div>
+    <div class="panel"><h3>So rechnen wir</h3><p class="mut">Schwankungen kommen in Wellen: Auf unruhige Tage folgen oft weitere unruhige Tage, dann beruhigt es sich wieder. Schlechte Nachrichten bewegen die Kurse dabei stärker als gute. Bekannte Termine wie Quartalszahlen oder Zinsentscheide bringen oft Sprünge, wie groß sie üblich sind, messen wir an den letzten Terminen. Aus all dem spielen wir 2.000 mögliche Zukünfte für die nächsten drei Monate durch.</p></div>
+    <details class="prof" id="v-pro"><summary>Für Profis: Markt gegen Modell, Prognosegüte, Modelldetails</summary><div class="prof-b">
     <div class="two">
       <div class="panel" id="v-mm"><h3>Markt gegen Modell</h3><p id="v-mmt"></p><div class="kpis" id="v-mmk"></div><div class="fig spk"><svg id="v-sp" role="img" aria-label="VIX im letzten Jahr"></svg></div><p class="small">VIX: die Schwankung, die der Optionsmarkt für den S&amp;P 500 erwartet. Umgerechnet auf dein Depot mit seinem Beta.</p></div>
       <div class="panel"><h3>Wie gut ist die Prognose?</h3><p id="v-bt"></p><div class="dots" id="v-btd" role="img" aria-label="Treffer je Woche"></div><p class="small">Je Punkt eine Woche. Grün: Die tatsächliche Schwankung lag im Band, in dem 80 % der Zukünfte lagen. Erwartet sind also etwa 80 % Treffer. Getestet nur mit Daten, die zum jeweiligen Zeitpunkt bekannt waren.</p></div>
     </div>
     <div class="panel"><h3>Was das für den VaR heißt</h3><div class="kpis" id="v-var"></div><p id="v-vt"></p></div>
-    <div class="panel"><h3>So rechnen wir</h3><p class="mut">Schwankungen kommen in Wellen: Auf unruhige Tage folgen oft weitere unruhige Tage, dann beruhigt es sich wieder. Schlechte Nachrichten bewegen die Kurse dabei stärker als gute. Bekannte Termine wie Quartalszahlen oder Zinsentscheide bringen oft Sprünge, wie groß sie üblich sind, messen wir an den letzten Terminen. Aus all dem spielen wir 2.000 mögliche Zukünfte für die nächsten drei Monate durch.</p></div>
-    <details class="prof"><summary>Für Profis</summary><div class="prof-b" id="v-p"></div></details>
+    <div id="v-p"></div></div></details>
   </section>
 
   <section class="page" data-page="stress" hidden>

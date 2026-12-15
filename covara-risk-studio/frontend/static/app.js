@@ -36,7 +36,7 @@ let HD=null,D=null,T=0,DATES=[];
 
 /* ---------- Server ---------- */
 /* Hinweis unten am Rand, solange mindestens eine Anfrage länger als 8 Sekunden läuft */
-let slowN=0;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait');w.textContent=CV.WAKE;w.hidden=!slowN};
+let slowN=0;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait');w.textContent=matchMedia('(max-width:600px)').matches?'Der Server wacht auf, das kann bis zu einer Minute dauern.':CV.WAKE;w.hidden=!slowN};
 async function api(path,body){let slow=false;
  try{const r=await CV.call(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},()=>{slow=true;wait(true)});
   if(r.status===401){location.href='/login';throw new Error('Bitte zuerst anmelden.')}
@@ -72,7 +72,7 @@ function showPage(){const h=location.hash.slice(1);if(ALIAS[h]){if(ALIAS_AT[h])J
  const ready=FREE.includes(p)||!!D;$('#load').hidden=ready;$$('[data-page]').forEach(s=>s.hidden=!ready||s.dataset.page!==p);
  $$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;renderDepotNote();if(HD)srcLine();drawAll();spy();
- if(ready&&JUMP){const el=document.getElementById(JUMP);if(el&&!el.closest('[hidden]')){JUMP=null;requestAnimationFrame(()=>el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'}))}}}
+ if(ready&&JUMP){const el=document.getElementById(JUMP);if(el&&!el.closest('[hidden]')){JUMP=null;if(el.tagName==='DETAILS')el.open=true;requestAnimationFrame(()=>el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'}))}}}
 /* zu einer Seite und optional zu einem Abschnitt darauf */
 function go(p,id){JUMP=id||null;if(location.hash==='#'+p)showPage();else location.hash=p}
 addEventListener('hashchange',()=>{scrollTo({top:0,behavior:'instant'});showPage()});
@@ -92,8 +92,8 @@ function bind(){
  $('#wi').addEventListener('change',e=>{S.wi=+e.target.value;S.wauto=false;S.wx=null;renderWhat();save()});
  $('#o-lv').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||!D)return;const l=D.levers[+b.dataset.lv];if(l&&l.go)l.go()});
  $('#v-drb').addEventListener('click',()=>{if(!D||!D.w2)return;const dr=D.w2.dr;S.wi=dr.top;S.wx=dr.x;S.wauto=false;save();renderAll();go('risiko','r-aktien')});
- $('#r-jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)document.getElementById(b.dataset.j).scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'})});
- $('#wx').addEventListener('input',e=>{S.wx=+e.target.value;renderWhat();save()});
+ $('#r-jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){const el=document.getElementById(b.dataset.j);if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'})}});
+ $('#wx').addEventListener('input',e=>{const v=+e.target.value,c=D?D.w[S.wi]:v;S.wx=Math.abs(v-c)<.006?c:v;renderWhat();save()});
  $('#s-c').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;S.sc=+b.dataset.i;renderStress();save()});
  $('#cm').addEventListener('input',e=>{S.cm=+e.target.value;renderCustom();save()});
  $('#cs').addEventListener('change',e=>{S.cs=e.target.value;renderCustom();save()});
@@ -135,8 +135,8 @@ const hName=()=>({1:'1 Tag',10:'10 Tage',21:'1 Monat'}[S.h]);
 function renderRisk(){
  for(const [id,v,x] of [['#sc-c',String(S.conf),'#sc-cx'],['#sc-h',String(S.h),'#sc-hx']]){let txt='';
   $$(id+' button').forEach(b=>{const on=b.dataset.v===v;b.setAttribute('aria-pressed',on);if(on)txt=b.dataset.x});$(x).textContent=txt}
- {const N=Math.round(1/(1-S.conf));$('#gr').textContent={1:`schlimmster Tag von ${N}`,10:`schlimmste 2 Wochen von ${N}`,21:`schlimmster Monat von ${N}`}[S.h]}
- $('#sc-now').innerHTML=D?`<span>Beispiel mit deinem Depot</span><b>${eur(D.his.v)}</b><span>Mit ${pc(S.conf)} Sicherheit verlierst du ${hT()} nicht mehr als diesen Betrag. ${D.mean.f} wird es mehr, dann im Schnitt ${eur(D.his.e)}.</span>`:'<span>Noch kein Depot geladen. Mit einem Depot steht hier ein Beispiel mit echten Zahlen.</span>'}
+ {const N=Math.round(1/(1-S.conf));$('#gr').textContent={1:`der schlechteste von ${N} Tagen`,10:`die schlechtesten 2 von ${N*2} Wochen`,21:`der schlechteste von ${N} Monaten`}[S.h]}
+ $('#sc-now').innerHTML=D?`<span>Beispiel mit deinem Depot</span><b>${eur(D.his.v)}</b><span>${odds()} verlierst du weniger als diesen Betrag. ${D.mean.f} wird es mehr, dann im Schnitt ${eur(D.his.e)}.</span>`:'<span>Noch kein Depot geladen. Mit einem Depot steht hier ein Beispiel mit echten Zahlen.</span>'}
 
 /* ---------- Rechnen ---------- */
 function compute(){if(!HD||!S.pf)return;
@@ -188,19 +188,19 @@ const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
 /* Änderung des VaR in Worten: weniger = besser (grün), mehr = schlechter (rot) */
 const chg=dv=>dv<0?{ev:`${eur(-dv)} weniger`,tone:'good'}:{ev:`${eur(dv)} mehr`,tone:'bad'};
 const vl=()=>`${hBad()} (VaR)`;
-function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k]);
+function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k]),kH=d.pv0>0?d.his.v/d.pv0:1;
  /* Klumpen: größte Differenz Risikoanteil − Gewicht */
  let k=-1,best=0;d.rk.share.forEach((s,j)=>{const x=s-d.w[j];if(s>1.3*d.w[j]&&s>.12&&x>best){best=x;k=j}});
  d.clumpK=k>=0?k:d.rk.share.indexOf(Math.max(...d.rk.share));
- if(k>=0){const x=Math.round(d.w[k]*2/3*100)/100,dv=pvar(d,rew(d.w,k,x)).v-d.pv0;
+ if(k>=0){const x=Math.round(d.w[k]*2/3*100)/100,dv=(pvar(d,rew(d.w,k,x)).v-d.pv0)*kH;
   L.push({ic:'klumpen',c:'--bad',tag:'Klumpen',imp:Math.abs(dv),h:`${nm(k)} treibt dein Risiko.`,
    t:`${pc(d.rk.share[k],0)} deines Risikos kommen von einer Aktie mit nur ${pc(d.w[k],0)} Gewicht.`,
    el:`Gewicht ${pc(d.w[k],0)} → ${pc(x,0)}: ${vl()}`,...chg(dv),b:'Ausprobieren',
    go:()=>{S.wi=k;S.wx=x;S.wauto=false;save();renderAll();go('risiko','r-aktien')}})}
  /* Streuung: 5 weitere gleich gewichtete Aktien senken die firmenspezifische Varianz um n/(n+5) */
- if(d.f&&d.f.idio>.15){const q=n/(n+5),v=d.rk.v,nv=v-d.f.idio*v*(1-q),ni=d.f.idio*q*v/nv,mu=d.w.reduce((a,x,j)=>a+x*d.mus[j],0),dv=d.V*(d.z*Math.sqrt(nv)*sh-mu*S.h)-d.pv0;
+ if(d.f&&d.f.idio>.15){const q=n/(n+5),v=d.rk.v,nv=v-d.f.idio*v*(1-q),ni=d.f.idio*q*v/nv,mu=d.w.reduce((a,x,j)=>a+x*d.mus[j],0),dv=(d.V*(d.z*Math.sqrt(nv)*sh-mu*S.h)-d.pv0)*kH;
   L.push({ic:'streu',c:'--warn',tag:'Streuung',imp:Math.abs(dv),h:'Viel Risiko hängt an einzelnen Firmen.',
-   t:`Ein großer Teil der Schwankung kommt nicht vom Markt, sondern von einzelnen Firmen. Mit mehr Aktien gleicht sich das teilweise aus, der VaR sänke um etwa ${eur(-dv)}.`,
+   t:`Ein großer Teil der Schwankung kommt nicht vom Markt, sondern von einzelnen Firmen. Mit mehr Aktien gleicht sich das teilweise aus, der schlechte Tag würde etwa ${eur(-dv)} kleiner.`,
    el:`5 Aktien mehr, gleich gewichtet: ${vl()}`,...chg(dv),b:'Depot ändern',go:()=>go('depot')})}
  /* Stil: Faktor mit |t| ≥ 2 und größtem |Beta|, Wirkung = |Beta| × 10 % × Depotwert */
  const sig=d.f?d.f.st.filter(x=>x.k!=='MKT'&&Math.abs(x.t)>=2).sort((a,b)=>Math.abs(b.b)-Math.abs(a.b)):[];
@@ -209,7 +209,7 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
    el:`wenn ${tl.g} 10 % zurückfallen`,ev:`≈ ${eur(e)} Verlust`,tone:'bad',b:'Szenario ansehen',go:()=>go('risiko','r-faktoren')})}
  /* Sektor: größter Sektor über 35 %, Wirkung wenn er auf 25 % sinkt */
  const ts=Object.entries(d.sec).filter(e=>e[0]!=='ETF/Fonds'&&e[0]!=='Sonstige').sort((a,b)=>b[1]-a[1])[0];
- if(ts&&ts[1]>.35&&ts[1]<.99){const [sn,s]=ts,w2=d.w.map((x,j)=>d.sect[j]===sn?x*.25/s:x*.75/(1-s)),dv=pvar(d,w2).v-d.pv0,can=SECT.includes(sn);
+ if(ts&&ts[1]>.35&&ts[1]<.99){const [sn,s]=ts,w2=d.w.map((x,j)=>d.sect[j]===sn?x*.25/s:x*.75/(1-s)),dv=(pvar(d,w2).v-d.pv0)*kH,can=SECT.includes(sn);
   L.push({ic:'sektor',c:'--warn',tag:'Sektor',imp:Math.abs(dv),h:`Dein Depot hängt stark an ${esc(sn)}.`,
    t:'Gerät diese Branche unter Druck, trifft es einen großen Teil deines Geldes auf einmal.',el:`${esc(sn)} ${pc(s,0)} → 25 %: ${vl()}`,...chg(dv),
    b:can?'Szenario ansehen':null,go:can?()=>{S.cs=sn;S.cx=-.2;$('#cs').value=sn;$('#cx').value=-.2;save();renderCustom();go('stress','s-own')}:null})}
@@ -385,6 +385,8 @@ const hT=()=>({1:'an einem Tag',10:'in zehn Handelstagen',21:'in einem Monat'}[S
 const SRI=v=>v<.005?1:v<.05?2:v<.12?3:v<.2?4:v<.3?5:v<.8?6:7;
 const SRIN=['','sehr niedrig','niedrig','eher niedrig','mittel','erhöht','hoch','sehr hoch'];
 const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><span>${l}</span><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`;
+/* „An 99 von 100 Tagen“ statt „99 % Sicherheit“ */
+const odds=()=>{const N=Math.round(1/(1-S.conf));return S.h===1?`An ${N-1} von ${N} Tagen`:`In ${N-1} von ${N} ${S.h===10?'Zwei-Wochen-Zeiträumen':'Monaten'}`};
 const hBad=()=>({1:'Schlechter Tag',10:'Schlechte zwei Wochen',21:'Schlechter Monat'}[S.h]);
 const ICON={klumpen:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
  streu:'<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -396,18 +398,21 @@ const lvHtml=(l,i)=>`<article class="lv" style="--c:var(${l.c})"><div class="lv-
 function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>esc(d.tks[k]);
  /* Urteil mit Maßstab: S&P-500-ETF in gleicher Höhe */
  const r=d.ratio,lvl=r<.9?['--t','Ruhiger als der Markt']:r<1.15?['--n','Etwa wie der Markt']:r<1.4?['--warn','Erhöhtes Risiko']:['--bad','Hohes Risiko'],rd=x=>pc(Math.round(x*20)/20,0);
- $('#o-amp').style.setProperty('--c',`var(${lvl[0]})`);$('#o-amp').textContent=lvl[1];
+ const dr=d.retA-d.ixA,rl=dr>=.02?['--t','mehr als der Markt',1]:dr<=-.02?['--bad','weniger als der Markt',-1]:['--n','etwa wie der Markt',0];
+ $('#o-amp').style.setProperty('--c',`var(${lvl[0]})`);$('#o-amp').textContent='Risiko: '+(r<.9?'niedriger als der Markt':r<1.15?'etwa wie der Markt':r<1.4?'erhöht':'hoch');
+ $('#o-amp2').style.setProperty('--c',`var(${rl[0]})`);$('#o-amp2').textContent='Ertrag: '+rl[1];
  {const wl=d.w2.hz[1].lv;$('#o-wb').innerHTML=`${wIcon(wl)}<span>Risiko-Wetter: <b>${WL[wl].n}</b></span>`}
- $('#o-h').textContent=r>=1.15?`Dein Depot schwankt rund ${rd(r-1)} stärker als ein S&P-500-ETF.`:r<.9?`Dein Depot ist rund ${rd(1-r)} ruhiger als ein S&P-500-ETF.`:'Dein Depot schwankt etwa so stark wie ein S&P-500-ETF.';
- const up=d.retA>d.ixA;
- $('#o-ret').textContent=`In den letzten zwei Jahren brachte dein Depot ${pc(d.retA)} pro Jahr, ein S&P-500-ETF ${pc(d.ixA)}.`+(r>=1.15?(up?' Das höhere Risiko wurde bisher belohnt.':' Das höhere Risiko hat sich bisher nicht ausgezahlt.'):r<.9&&up?' Mehr Rendite bei weniger Schwankung.':'');
- const pair=(lab,a,b,f)=>{const mx=Math.max(a,b)||1;return`<div class="pr"><span class="lbl">${lab}</span>${[['Dein Depot',a,'d'],['S&amp;P-500-ETF',b,'e']].map(([n,v,c])=>`<div class="br ${c}"><span>${n}</span><span class="bt"><i style="width:${(Math.max(0,v)/mx*100).toFixed(1)}%"></i></span><b>${f(v)}</b></div>`).join('')}</div>`};
- $('#o-cmp').innerHTML=pair(`${hBad()} (VaR)`,d.his.v,d.etf.v,eur)+pair('Schwankung pro Jahr',d.volA,d.etf.vol,v=>pc(v,0))+'<p class="small">ETF mit gleichem Betrag, gemessen wie dein Depot.</p>';
+ /* Fazit in einem Satz: Risiko gegenüber ETF, dann Ertrag gegenüber ETF */
+ const rk=r>=1.15?`Rund ${rd(r-1)} mehr Risiko als ein S&P-500-ETF`:r<.9?`Rund ${rd(1-r)} weniger Risiko als ein S&P-500-ETF`:'Ähnliches Risiko wie ein S&P-500-ETF',
+  big=Math.abs(dr)>=.05?'deutlich ':'';
+ $('#o-h').textContent=rk+(rl[2]<0?(r<.9?`, dafür ${big}weniger Ertrag.`:`, aber ${big}weniger Ertrag.`):rl[2]>0?(r>=1.15?`, dafür ${big}mehr Ertrag.`:` und ${big}mehr Ertrag.`):' bei etwa gleichem Ertrag.');
+ $('#o-ret').textContent=`${d.mean.f} verlierst du ${hT()} mehr als ${eur(d.his.v)}.`;
+ const pair=(lab,a,b,f)=>{const mx=Math.max(a,b,0)||1;return`<div class="pr"><span class="lbl">${lab}</span>${[['Dein Depot',a,'d'],['S&amp;P-500-ETF',b,'e']].map(([n,v,c])=>`<div class="br ${c}"><span>${n}</span><span class="bt"><i style="width:${(Math.max(0,v)/mx*100).toFixed(1)}%"></i></span><b>${f(v)}</b></div>`).join('')}</div>`};
+ $('#o-cmp').innerHTML=pair(`${hBad()} (VaR)`,d.his.v,d.etf.v,eur)+pair('Ertrag pro Jahr, letzte zwei Jahre',d.retA,d.ixA,v=>pc(v,1))+'<p class="small">ETF mit gleichem Betrag, gemessen wie dein Depot. Der Ertrag ist ein Blick zurück, keine Vorhersage.</p>';
  /* drei wichtigste Punkte */
  $('#o-lv').innerHTML=d.levers.map(lvHtml).join('');
  /* Übersetzung */
- $('#o-m').innerHTML=[[`${hBad()} (VaR)`,eur(d.his.v),`${d.mean.f} verlierst du ${hT()} mehr als diesen Betrag.`],
-  ['Wenn es so kommt (Expected Shortfall)',eur(d.his.e),`So viel verlierst du im Schnitt ${d.mean.per}.`],
+ $('#o-m').innerHTML=[['Wenn es so kommt (Expected Shortfall)',eur(d.his.e),`So viel verlierst du im Schnitt ${d.mean.per}.`],
   ['Jahr mit Verlust',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`]]
   .map(([l,v,t])=>`<div class="mn"><span class="mn-l">${l}</span><b>${v}</b><span>${t}</span></div>`).join('');
  const sri=SRI(d.volA);
@@ -426,7 +431,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  /* Risiko: Verlust */
  {const q=d.his.v/d.etf.v,cmp=q>=1.1?`rund ${pc(Math.round((q-1)*20)/20,0)} mehr als`:q<=.9?`rund ${pc(Math.round((1-q)*20)/20,0)} weniger als`:'etwa so viel wie';
  $('#r-h').textContent=`${d.mean.f} verlierst du ${hT()} mehr als ${eur(d.his.v)}. Das ist ${cmp} bei einem S&P-500-ETF in gleicher Höhe (${eur(d.etf.v)}).`}
- $('#r-k').innerHTML=kpi(`Value at Risk · ${pc(S.conf)} · ${hName()}`,eur(d.his.v),`Mit ${pc(S.conf)} Sicherheit verlierst du ${hT()} nicht mehr. ${d.mean.f} wird es mehr.`)+kpi('Expected Shortfall',eur(d.his.e),`So viel sind es im Schnitt ${d.mean.per}.`)+kpi('Volatilität p.a.',pc(d.volA),'typische Schwankung über ein Jahr')+kpi('Verlust nach 1 Jahr',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`);
+ $('#r-k').innerHTML=kpi(`${hBad()} (Value at Risk)`,eur(d.his.v),`${odds()} verlierst du weniger. ${d.mean.f} wird es mehr.`)+kpi('Expected Shortfall',eur(d.his.e),`So viel sind es im Schnitt ${d.mean.per}.`)+kpi('Volatilität p.a.',pc(d.volA),'typische Schwankung über ein Jahr')+kpi('Verlust nach 1 Jahr',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`);
  $('#r-hs').textContent=`Historische Simulation · ${d.Lh.length} Zeiträume à ${S.h} ${S.h>1?'Tage':'Tag'}`;
  const fin=x=>isFinite(x)?eur(x):'–';
  $('#r-meth').innerHTML=`<thead><tr><th class="l">Methode</th><th>Value at Risk</th><th>Expected Shortfall</th></tr></thead><tbody>${[['Historisch',d.his],['Parametrisch',d.par],['Monte Carlo',d.mc],['Cornish-Fisher',d.cf]].map(([n,x])=>`<tr><td class="l">${n}</td><td>${fin(x.v)}</td><td>${fin(x.e)}</td></tr>`).join('')}<tr><td class="l">Schiefe · Überschuss-Wölbung</td><td colspan="2">${nf(d.skew)} · ${nf(d.kurt)}</td></tr></tbody>`;
@@ -467,7 +472,8 @@ const ddm=x=>new Date(x+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short'
 function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-h').textContent=w.head;
  {const t=w.hz[0].v,r=D.his.v,q=t/r,cmp=q>=1.05?'mehr als':q<=.95?'weniger als':'etwa so viel wie';
- $('#v-l').textContent=S.h===1?`Für dich heißt das: Ein schlechter Tag kann dich heute bis zu ${eur(t)} kosten, ${cmp} die ${eur(r)} auf der Risiko-Seite.`:`Für dich heißt das: Ein schlechter Tag kann dich heute bis zu ${eur(t)} kosten.`}
+ const q2=t*Math.sqrt(S.h)/r,hb={1:'schlechter Tag',10:'schlechter Zwei-Wochen-Zeitraum',21:'schlechter Monat'}[S.h];
+ $('#v-l').textContent=q2>=1.05?`Für dich heißt das: Gerade eher mehr Risiko als sonst. Ein ${hb} kann zurzeit mehr kosten als die ${eur(r)} auf der Risiko-Seite.`:q2<=.95?`Für dich heißt das: Gerade eher ruhiger als sonst. Ein ${hb} kostet zurzeit eher weniger als die ${eur(r)} auf der Risiko-Seite.`:`Für dich heißt das: Ein ganz normales Risiko. Ein ${hb} liegt zurzeit etwa bei den ${eur(r)} auf der Risiko-Seite.`}
  $('#v-note').textContent=EV.loading?'Termine werden geladen …':[EV.earnErr&&'Die Termine der Quartalszahlen fehlen gerade, die Prognose rechnet ohne sie.',EV.macroErr&&'Die Markt-Termine fehlen gerade.',!w.vix&&'Keine VIX-Daten, der Vergleich mit dem Markt entfällt.'].filter(Boolean).join(' ');
  /* Wetterleiste */
  const NM=['Heute','1 Woche','1 Monat','3 Monate'],BAD=['Schlechter Tag bis zu','Schlechte Woche: bis zu','Schlechter Monat: bis zu','Schlechte 3 Monate: bis zu'];
@@ -479,12 +485,12 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  /* Sturmtreiber */
  const dr=w.dr,ord=d.tks.map((_,k)=>k).sort((a,b)=>dr.share[b]-dr.share[a]).slice(0,5),mx=Math.max(...ord.map(k=>Math.max(dr.share[k],d.w[k])),.01);
  $('#v-dr').innerHTML=rowsHtml(ord.map(k=>({n:`<span class="tk">${esc(d.tks[k])}</span>`,v:Math.max(0,dr.share[k]),w:d.w[k],c:dr.share[k]>d.w[k]*1.3?'neg':'',t:`<b>${pc(dr.share[k],0)}</b> · ${pc(d.w[k],0)} Gewicht`})),mx);
- $('#v-drl').textContent=`Wenn du das Gewicht von ${d.names[dr.top]} halbierst (${pc(d.w[dr.top],0)} → ${pc(dr.x,0)}), ändert sich der VaR für eine Woche um ${sg(dr.dv)}.`;
+ $('#v-drl').textContent=`Wenn du das Gewicht von ${d.names[dr.top]} halbierst (${pc(d.w[dr.top],0)} → ${pc(dr.x,0)}), ändert sich die schlechte Woche um ${sg(dr.dv)}.`;
  /* Markt gegen Modell */
  $('#v-mm').hidden=!w.vix;
  if(w.vix){$('#v-mmt').textContent=w.vix.msg;$('#v-mmk').innerHTML=kpi('Modell, 1 Monat',pc(w.vix.model,0),'Prognose für dein Depot')+kpi('Markt, über den VIX',pc(w.vix.impl,0),`VIX heute ${nf(w.vix.lvl,1)}`)}
  /* Trefferquote */
- const bt=d.bt;$('#v-bt').textContent=bt?`In ${bt.hits} von ${bt.n} Wochen lag die Prognose richtig. In ${pc(bt.better/bt.n,0)} der Wochen war sie genauer als „wie zuletzt“.`:'Für den Test ist die Historie zu kurz.';
+ const bt=d.bt;$('#v-bt').textContent=bt?`In ${bt.hits} von ${bt.n} Wochen lag die echte Schwankung in dem Band, das die Prognose vorher genannt hatte. Erwartet sind etwa 8 von 10. Gegen die einfache Faustregel „wie letzte Woche“ war sie in ${pc(bt.better/bt.n,0)} der Wochen genauer: Die Faustregel ist schwer zu schlagen, wenn es ruhig bleibt, die Prognose hilft vor allem bei Wendepunkten.`:'Für den Test ist die Historie zu kurz.';
  $('#v-btd').innerHTML=bt?bt.weeks.map(x=>`<i class="${x.hit?'h':''}" title="Woche ab ${dDE(x.d)}: ${x.hit?'Treffer':'daneben'}"></i>`).join(''):'';
  /* VaR */
  $('#v-var').innerHTML=kpi('VaR mit Prognose',eur(w.varH),`${pc(S.conf)}, ${hName()}, mit Terminen`)+kpi('VaR im Normalfall',eur(D.par.v),'gleiche Schwankung an jedem Tag')+kpi('VaR historisch',eur(D.his.v),'aus zwei Jahren Verlusten');
@@ -636,9 +642,10 @@ function navSvg(s,d){const W=s.clientWidth,H2=s.clientHeight;if(!W||!d.w2||!VW)r
 function sparkSvg(s,a){const W=s.clientWidth,H2=s.clientHeight;if(!W||!a)return;const lo=Math.min(...a),hi=Math.max(...a),X=i=>4+i/(a.length-1)*(W-8),Y=v=>6+(hi-v)/(hi-lo||1)*(H2-28);
  const pts=a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
  s.innerHTML=`<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${X(a.length-1)}" cy="${Y(a[a.length-1])}" r="3.5" fill="var(--ink)"/><text x="4" y="${H2-2}">vor einem Jahr</text><text x="${W-4}" y="${H2-2}" text-anchor="end">heute</text>`}
-function renderWhat(){if(!D)return;const d=D,k=S.wi,cur=d.w[k],x=S.wx??cur,{v:v1,r}=pvar(d,rew(d.w,k,x)),dv=v1-d.pv0;
+/* ausgehend von der Hauptzahl der Risiko-Seite: die Änderung kommt aus dem Kovarianzmodell, der Ausgangswert ist immer derselbe */
+function renderWhat(){if(!D)return;const d=D,k=S.wi,cur=d.w[k],x=S.wx??cur,{v:pv,r}=pvar(d,rew(d.w,k,x)),v1=d.his.v*(d.pv0>0?pv/d.pv0:1),dv=v1-d.his.v;
  $('#wx').value=x;$('#wxo').textContent=`${pc(x,0)} (aktuell ${pc(cur,0)})`;
- $('#b-w').innerHTML=kpi('VaR neu',eur(v1),Math.abs(dv)<1?'unverändert':`${dv>=0?'+':''}${eur(dv)} (parametrisch)`)+kpi('Volatilität neu',pc(r.sd*SQ),`vorher ${pc(d.rk.sd*SQ)}`)+kpi('Risikoanteil',pc(r.share[k],0),`vorher ${pc(d.rk.share[k],0)}`)}
+ $('#b-w').innerHTML=kpi(`${hBad()} neu`,eur(v1),Math.abs(dv)<1?'unverändert':`${dv>=0?'+':'−'}${eur(Math.abs(dv))} gegenüber heute`)+kpi('Volatilität neu',pc(r.sd*SQ),`vorher ${pc(d.rk.sd*SQ)}`)+kpi('Risikoanteil',pc(r.share[k],0),`vorher ${pc(d.rk.share[k],0)}`)}
 /* Gedankenspiele: ältere Krisen, geschätzt aus Beta und Sektoren (2020 und 2022 rechnet Covara mit echten Kursen) */
 const GS=SC.filter(s=>s.k==='2008'||s.k==='2000');
 function renderStress(){if(!D)return;const d=D,V=d.V,res=GS.map(s=>shock(d.betas,d.sect,d.w,s.m,s.s));if(!(S.sc<GS.length))S.sc=0;
@@ -708,6 +715,7 @@ function stTip(s,ev){const v=s._m,r=ST.res;if(!v||!r||!r.data)return;const c=r.d
 function bindStress(){$('#s-km').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ST.k=b.dataset.k;renderST()});
  $('#s-retry').addEventListener('click',()=>{ST.res=null;loadST();renderST()});
  $('#s-det').addEventListener('toggle',()=>stSvg($('#s-g')));
+ $('#v-pro').addEventListener('toggle',()=>{if(D&&D.w2&&D.w2.vix)sparkSvg($('#v-sp'),D.w2.vix.spark)});
  const s=$('#s-g');s.addEventListener('mousemove',e=>stTip(s,e));s.addEventListener('touchstart',e=>stTip(s,e),{passive:true});
  s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#s-cur');if(c)c.setAttribute('visibility','hidden')});
  new ResizeObserver(()=>{if(page()==='stress')stSvg(s)}).observe(s)}
@@ -780,7 +788,7 @@ function renderModel(){if(!D)return;if(BT.conf==null)BT.conf=S.conf;
  const b=r.data,L=b.levels[String(c)],n=b.dates.length,best=btBest(L),a=answer(L,n,own,dp,c);
  if(!BT.m||!L.some(m=>m.key===BT.m))BT.m='hist';
  $('#c-a').style.setProperty('--c',`var(${a.c})`);$('#c-h').innerHTML=`<span class="ans-t">${a.tag}</span> ${esc(a.h.replace(/^\S+ /,''))}`;$('#c-l').innerHTML=a.l;
- $('#c-p').textContent=`Geprüft an ${n.toLocaleString('de-DE')} Handelstagen, ${monY(b.dates[0])} bis ${monY(b.dates[n-1])}, mit ${pc(c)} Sicherheit.`;
+ $('#c-p').textContent=`Geprüft an ${n.toLocaleString('de-DE')} Handelstagen, ${monY(b.dates[0])} bis ${monY(b.dates[n-1])}, Maßstab: der schlechteste von ${Math.round(1/(1-c))} Tagen.`;
  $('#c-m').innerHTML=L.map(m=>{const v=VD[m.verdict],top=m.key==='hist';return`<div class="cm${top?' top':''}" style="--c:var(${v.c})">
   <div class="cm-h"><span class="cm-n">${MN[m.key].n}</span>${top?'<span class="cm-r" title="Diese Methode rechnet auf der Risiko-Seite">Standard</span>':''}</div><span class="cm-f">${MN[m.key].f}</span>
   <span class="vb">${v.t}</span><p><b>${m.x}</b> schlechte Tage<br><span>${n0(m.expected)} waren zu erwarten</span></p></div>`}).join('');

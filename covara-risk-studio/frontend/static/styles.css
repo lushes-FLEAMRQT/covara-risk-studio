@@ -639,3 +639,12 @@ input:disabled{opacity:.55;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.wait::before{animation:none}}
 .ans.busy h2::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.35em;vertical-align:.05em;border-radius:50%;border:2px solid var(--ln);border-top-color:var(--ink);animation:spin 1s linear infinite}
 @media(prefers-reduced-motion:reduce){.ans.busy h2::before{animation:none}}
+/* Handy: kurzer Hinweis unten, Menü in zwei Zeilen statt seitlich versteckt */
+@media(max-width:600px){
+ .wait{bottom:8px;padding:8px 12px 8px 34px;font-size:13px}.wait::before{left:11px;top:10px;width:12px;height:12px}
+ .nav{flex-wrap:wrap;overflow:visible;gap:4px}.nav svg{display:none}.nav a{min-height:34px;padding:0 10px;font-size:14px}
+}
+/* Portfolio-Urteil: zwei Ampeln, ein Satz, darunter klein die Nebenangaben */
+.vd-s{font-size:18px;line-height:1.45;margin:0}
+.vd-x{margin-top:6px;opacity:.8}.vd-x .amp{font-size:12px}
+@media(min-width:1101px){.means{grid-template-columns:repeat(2,minmax(0,1fr))}}

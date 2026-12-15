@@ -30,9 +30,9 @@
     <p class="err" data-demo-err role="alert"></p>
   </div>
   <figure class="lx-rep ld-rep">
-    <figcaption><span>Beispiel-Depot</span><span>9 Aktien · 67.471 €</span></figcaption>
+    <figcaption><span>So sieht es in der App aus</span><span>Depot mit 9 Aktien · 67.471 €</span></figcaption>
     <dl>
-      <div><dt>Schlechter Tag</dt><dd><b>bis zu 2.429 €</b><small>99 % Sicherheit</small></dd></div>
+      <div><dt>Schlechter Tag</dt><dd><b>bis zu 2.429 €</b><small>an 99 von 100 Tagen weniger</small></dd></div>
       <div><dt>Risiko-Wetter</dt><dd><b class="lx-wx"><svg class="lx-wi" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 30h19a7 7 0 0 0 .8-13.95A10 10 0 0 0 15.6 15.3 7.4 7.4 0 0 0 15 30z"/><path d="M18 35l-2 5M25 35l-2 5M32 35l-2 5"/></svg>Unruhig</b><small>nächste Woche</small></dd></div>
       <div><dt>Größter Treiber</dt><dd><b>ServiceNow</b><small>27 % des Risikos bei 16 % Gewicht</small></dd></div>
       <div><dt>Im Vergleich</dt><dd><b>etwa wie ein S&amp;P‑500‑ETF</b><small>Schwankung 20 % statt 18 % pro Jahr</small></dd></div>
@@ -41,7 +41,7 @@
 </div></header>
 
 <section class="ld-sec" aria-labelledby="ld-q"><div class="wrap">
-  <div class="ld-head"><h2 id="ld-q">Drei Fragen an dein Depot</h2><p>Probier es an einem Beispiel aus zehn Aktien. Die Szenen wechseln von selbst, die Regler kannst du verschieben.</p></div>
+  <div class="ld-head"><h2 id="ld-q">Drei Fragen an dein Depot</h2><p>Probier es an einem Muster-Portfolio aus zehn bekannten Aktien über 250.000 € aus. Die Szenen wechseln von selbst, bis du klickst oder einen Regler verschiebst.</p></div>
   <div class="stage" id="trailer">
     <div class="chap" role="tablist" aria-label="Trailer-Szenen">
       <button role="tab" data-s="0" aria-selected="true"><b>Der schlechte Tag</b><span>Wie viel kann ich verlieren?</span><div class="bar"><i></i></div></button>
@@ -51,27 +51,28 @@
     <div>
       <section class="scene" data-scene="0">
         <div class="txt">
-          <p class="mut">Mit <b id="s1c" style="color:var(--ink)">99 %</b> Sicherheit verliert ein Portfolio aus zehn Aktien über 250.000 € an einem Tag nicht mehr als</p>
+          <p class="mut">An <b id="s1c" style="color:var(--ink)">99 von 100</b> Tagen verliert das Muster-Portfolio weniger als</p>
           <div class="num" id="s1v">–</div>
-          <label class="f" for="s1r">Sicherheit verschieben<input id="s1r" type="range" min="0.9" max="0.995" step="0.005" value="0.99"></label>
+          <label class="f" for="s1r">Wie streng? Regler verschieben<input id="s1r" type="range" min="0.9" max="0.995" step="0.005" value="0.99"></label>
         </div>
         <div class="fig"><svg id="s1g" role="img" aria-label="Verteilung der Tagesergebnisse"></svg></div>
       </section>
       <section class="scene" data-scene="1" hidden>
         <div class="txt">
-          <p class="mut">Nvidia hat <b id="s2w" style="color:var(--ink)">10 %</b> Gewicht im Beispielportfolio und trägt davon</p>
+          <p class="mut">Nvidia hat <b id="s2w" style="color:var(--ink)">10 %</b> Gewicht im Muster-Portfolio und trägt davon</p>
           <div class="num" id="s2v">–</div>
           <p class="small">des gesamten Risikos.</p>
+          <p class="small">Balken: Anteil am Risiko. Blauer Strich: Gewicht, also Anteil am Geld. Reicht der Balken über den Strich, bringt die Aktie mehr Risiko, als ihr Gewicht vermuten lässt.</p>
           <label class="f" for="s2r">Gewicht von Nvidia<input id="s2r" type="range" min="0" max="0.4" step="0.01" value="0.1"></label>
         </div>
         <div class="rows" id="s2g" aria-label="Gewicht und Risikoanteil je Aktie"></div>
       </section>
       <section class="scene" data-scene="2" hidden>
         <div class="txt">
-          <p class="mut">So hätte die Krise ein Portfolio aus zehn Aktien über 250.000 € getroffen:</p>
+          <p class="mut">So hätte die Krise das Muster-Portfolio getroffen:</p>
           <div class="num" id="s3v" style="color:var(--bad)">–</div>
           <div class="seg" id="s3s" role="group" aria-label="Szenario"></div>
-          <p class="small">Vereinfachtes Beta-Sektor-Modell.</p>
+          <p class="small">Geschätzt aus der typischen Reaktion jeder Aktie auf Markt und Branche. Alle zehn Aktien waren damals schon an der Börse.</p>
         </div>
         <div class="rows" id="s3g"></div>
       </section>
