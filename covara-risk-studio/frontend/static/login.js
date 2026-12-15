@@ -57,17 +57,17 @@ async function submit(e){e.preventDefault();err('');ok('');CV.pwHide();
 
 /* Demo-Zugang wie bisher */
 const demo=$('#demo');
-demo.addEventListener('click',async()=>{
+demo.addEventListener('click',async e=>{const fix=e.isTrusted; /* echter Klick: festes Demo-Depot; automatische Rückkehr nach dem Einschlafen: Depot behalten */
  demo.disabled=true;demo.textContent='Wird geöffnet …';$('#lerr').textContent='';
  try{const r=await CV.call('/api/demo-login',{method:'POST'},()=>{demo.textContent='Server wacht auf …';$('#lerr').textContent=CV.WAKE});if(!r.ok)throw new Error(CV.httpMsg(r.status));
-  try{sessionStorage.setItem('covara-demo','1')}catch(e){}
+  try{sessionStorage.setItem('covara-demo','1');if(fix)sessionStorage.setItem('covara-demo-fix','1')}catch(e){}
   if(sb)await sb.auth.signOut({scope:'local'}).catch(()=>{});location.href='/app'}
  catch(e){$('#lerr').textContent=e.message;demo.disabled=false;demo.textContent='Mit Demo-Zugang ansehen'}});
 
 async function init(){
  /* Demo lief in diesem Tab und der Server hat die Sitzung vergessen (Neuladen nach dem Einschlafen): direkt zurück in die Demo */
  let dm=false;try{dm=sessionStorage.getItem('covara-demo')==='1'}catch(e){}
- if(dm&&!location.hash&&!Q.has('registrieren')&&!Q.has('code')&&!Q.has('error')){demo.click();return}
+ if(dm&&!H.has('access_token')&&!H.has('error')&&!Q.has('registrieren')&&!Q.has('code')&&!Q.has('error')){demo.click();return}
  try{sb=await supa()}catch(e){$('#lerr').textContent=e.message}
  if(!sb){ /* Konten auf diesem Server nicht eingerichtet: nur Demo */
   $('#lg-intro').textContent='Covara ist ein Uni-Prototyp. Der Demo-Zugang öffnet das ganze Studio.';$('#lg-fact').textContent='Der Demo-Zugang speichert nichts.';

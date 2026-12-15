@@ -11,6 +11,8 @@ const SECT=['Technologie','Kommunikation','Zykl. Konsum','Finanzen','Gesundheit'
 /* ---------- Zustand ---------- */
 const DEF={pf:null,src:'demo',conf:.99,h:1,wi:null,wauto:true,wx:null,sc:0,cm:-.2,cs:'Technologie',cx:-.1};
 let S={...DEF};
+/* Festes Demo-Depot für „Demo ansehen“: neun bekannte S&P-500-Aktien, so gewählt, dass die drei Ampeln alle Farben zeigen (Schwankung gelb, Rendite grün, Streuung rot durch Tesla) */
+const DEMO_PF=[['TSLA',40],['MCD',40],['V',25],['JNJ',40],['AAPL',30],['KO',100],['GOOGL',20],['SBUX',50],['WMT',40]];
 const okPf=pf=>!pf||(Array.isArray(pf)&&pf.every(p=>p&&typeof p.tk==='string'&&p.sh>0));
 function useState(v){if(v&&okPf(v.pf))S={...DEF,...v};if(S.wauto===undefined){S.wauto=true;S.wx=null}}
 /* Wer ist angemeldet? Demo: Zustand nur in diesem Browser. Konto: Depot und Einstellungen in Supabase (Tabelle depots). */
@@ -24,7 +26,11 @@ const syncNote=t=>{const n=$('#sync');if(n){n.textContent=t;n.hidden=!t}};
 async function loadState(){
  try{let r=await fetch('/api/me');if(r.status===401&&demoOn()&&await demoAgain())r=await fetch('/api/me');if(r.status===401){location.href='/login';return false}if(r.ok)ME=await r.json()}catch(e){}
  if(ME.demo)demoMark(true);
- if(ME.demo){try{useState(JSON.parse(localStorage.getItem('covara-v4')||'null'))}catch(e){}return true}
+ if(ME.demo){try{useState(JSON.parse(localStorage.getItem('covara-v4')||'null'))}catch(e){}
+  /* frisch über „Demo ansehen“ gekommen: festes Demo-Depot laden und auf die Portfolio-Seite (nur einmal, Neuladen behält das aktuelle Depot) */
+  let fx=false;try{fx=sessionStorage.getItem('covara-demo-fix')==='1';sessionStorage.removeItem('covara-demo-fix')}catch(e){}
+  if(fx){S={...DEF,pf:DEMO_PF.map(([tk,sh])=>({tk,sh})),src:'demo'};save();history.replaceState(null,'','#portfolio')}
+  return true}
  try{SB=await CV.supa()}catch(e){}
  const {data:{session}}=SB?await SB.auth.getSession():{data:{}};
  if(!session){try{await fetch('/api/logout',{method:'POST'})}catch(e){}location.href='/login';return false}
@@ -430,7 +436,7 @@ function ampels(d){const r1=x=>Math.round(x*1000)/1000,q=d.volA/d.etf.vol,dr=Mat
    p:`In den letzten zwei Jahren brachte dein Depot ${pc(d.retA,1)} pro Jahr, ein S&amp;P-500-ETF ${pc(d.ixA,1)}. Unterschied: ${dr<0?'−':'+'}${pp(Math.abs(dr))}. `
     +[`Grün, weil das mehr als ${pp(AMPEL.ret)} über dem ETF liegt.`,`Gelb, weil der Unterschied höchstens ${pp(AMPEL.ret)} beträgt.`,`Rot, weil das mehr als ${pp(AMPEL.ret)} unter dem ETF liegt.`][lr]+' Vergangene Rendite ist keine Garantie.'},
   {n:'Streuung',l:lk,t:['Risiko gut verteilt',`${one} trägt viel Risiko: ${nm}`,`Klumpenrisiko bei ${nm}`][lk],
-   p:`Den größten Anteil an deinem Risiko hat ${nm}: ${pc(m,0)} des Risikos bei ${pc(d.w[km],0)} Gewicht. `
+   p:`${nm} trägt ${pc(m,0)} deines Risikos, bei ${eur(d.val[km])} (${pc(d.w[km],0)}) deines Geldes. `
     +[`Grün, weil keine Position ${pc(AMPEL.konz[0],0)} oder mehr des Risikos trägt.`,`Gelb, weil ${one} ${pc(AMPEL.konz[0],0)} bis ${pc(AMPEL.konz[1],0)} des Risikos trägt.`,`Rot, weil ${one} mehr als ${pc(AMPEL.konz[1],0)} des Risikos trägt.`][lk]
     +(fd?' Ein Fonds ist in sich schon gestreut, die Ampel zählt ihn trotzdem als eine Position.':'')+' Mehr dazu auf der Risiko-Seite unter „Welche Aktien tragen dein Risiko?“.'}]}
 /* Popover: Maus drüber, Antippen oder Tastaturfokus öffnet; Esc oder Tippen daneben schließt */
