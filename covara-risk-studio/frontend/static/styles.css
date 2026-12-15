@@ -718,3 +718,10 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .kpi b .ls{font-size:inherit}
 .lt{font-weight:600}
 .ls{white-space:nowrap}
+
+/* Ampel-Grafik im Popover */
+.ap .ap-p:not([hidden]){display:flex;gap:14px;align-items:flex-start}
+.ap-tl{flex:none;width:22px;height:53px;margin-top:2px}
+.ap-tl rect{fill:var(--sf2);stroke:var(--ln);stroke-width:1.5}
+.ap-tl circle{fill:color-mix(in srgb,var(--lc) 18%,var(--sf2))}
+.ap-tl circle.on{fill:var(--lc);stroke:color-mix(in srgb,var(--lc) 60%,var(--ink));stroke-width:1}

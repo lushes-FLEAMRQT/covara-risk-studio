@@ -12,7 +12,7 @@ const SECT=['Technologie','Kommunikation','Zykl. Konsum','Finanzen','Gesundheit'
 const DEF={pf:null,src:'demo',conf:.99,h:1,wi:null,wauto:true,wx:null,sc:0,cm:-.2,cs:'Technologie',cx:-.1};
 let S={...DEF};
 /* Festes Demo-Depot für „Demo ansehen“: neun bekannte S&P-500-Aktien, so gewählt, dass die drei Ampeln alle Farben zeigen (Schwankung gelb, Rendite grün, Streuung rot durch Tesla) */
-const DEMO_PF=[['TSLA',40],['MCD',40],['V',25],['JNJ',40],['AAPL',30],['KO',100],['GOOGL',20],['SBUX',50],['WMT',40]];
+const DEMO_PF=[['TSLA',45],['JNJ',60],['KO',150],['V',25],['AAPL',30],['MCD',20],['GOOGL',20],['SBUX',50],['WMT',40]];
 const okPf=pf=>!pf||(Array.isArray(pf)&&pf.every(p=>p&&typeof p.tk==='string'&&p.sh>0));
 function useState(v){if(v&&okPf(v.pf))S={...DEF,...v};if(S.wauto===undefined){S.wauto=true;S.wx=null}}
 /* Wer ist angemeldet? Demo: Zustand nur in diesem Browser. Konto: Depot und Einstellungen in Supabase (Tabelle depots). */
@@ -422,6 +422,8 @@ const lvHtml=(l,i)=>`<article class="lv" style="--c:var(${l.c})"><div class="lv-
    Schwellen an einer Stelle: Schwankung ±10 % gegenüber dem ETF, Rendite ±1 Prozentpunkt pro Jahr,
    Streuung: größter Risikoanteil einer Aktie (wie auf der Risiko-Seite) unter 20 % grün, bis 35 % gelb, darüber rot */
 const AMPEL={vol:.10,ret:.01,konz:[.20,.35]};
+/* kleine Ampel im Popover: oben Rot, Mitte Gelb, unten Grün; nur das zutreffende Licht leuchtet (l: 0 grün, 1 gelb, 2 rot) */
+const tlSvg=l=>`<svg class="ap-tl" viewBox="0 0 24 58" aria-hidden="true"><rect x="1" y="1" width="22" height="56" rx="8"/>${['--bad','--warn','--t'].map((c,j)=>`<circle cx="12" cy="${11+j*18}" r="6.5" class="${2-j===l?'on':''}" style="--lc:var(${c})"/>`).join('')}</svg>`;
 const AMP_S=[{c:'--t',i:'✓',n:'Grün'},{c:'--warn',i:'!',n:'Gelb'},{c:'--bad',i:'✕',n:'Rot'}];
 const hVery=()=>({1:'Sehr schlechter Tag',10:'Sehr schlechte zwei Wochen',21:'Sehr schlechter Monat'}[S.h]);
 /* wie oft der sehr schlechte Zeitraum vorkommt: „etwa zwei- bis dreimal im Jahr“ oder „etwa einmal in 17 Jahren“ */
@@ -459,7 +461,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  $('#o-sri').style.setProperty('--c',`color-mix(in srgb,var(--bad) ${Math.round((sri-1)/6*100)}%,var(--t))`);
  $('#o-sri').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}" style="--c:color-mix(in srgb,var(--bad) ${Math.round(i/6*100)}%,var(--t))"></i>`).join('');
  $('#o-h').textContent=`Risikoklasse ${sri} von 7 · ${SRIN[sri]}`;
- $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${a.p}</div></li>`}).join('');
+ $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${tlSvg(a.l)}<div>${a.p}</div></div></li>`}).join('');
  /* Details: Depot gegen ETF, besserer Wert mit ✓ */
  const ck=(a,b,lo)=>{const ok=lo?a<=b:a>=b;return ok?['<span class="ok"> ✓</span>','']:['','<span class="ok"> ✓</span>']};
  $('#o-tb').innerHTML='<thead><tr><th class="l"></th><th>Dein Depot</th><th>S&amp;P-500-ETF</th></tr></thead><tbody>'+[['Rendite pro Jahr',d.retA,d.ixA,false,v=>pc(v,1)],['Schwankung pro Jahr',d.volA,d.etf.vol,true,v=>pc(v,0)],[`${hVery()}: Verlust`,d.his.v,d.etf.v,true,lsM]]
