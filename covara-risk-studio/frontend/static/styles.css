@@ -725,3 +725,7 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .ap-tl rect{fill:var(--sf2);stroke:var(--ln);stroke-width:1.5}
 .ap-tl circle{fill:color-mix(in srgb,var(--lc) 18%,var(--sf2))}
 .ap-tl circle.on{fill:var(--lc);stroke:color-mix(in srgb,var(--lc) 60%,var(--ink));stroke-width:1}
+
+/* Risiko-Wetter: Karten sind reine Anzeige, ohne Rahmen */
+.wc{border:0}
+.v-in{font-size:17px;max-width:62ch;margin:0 0 4px;color:var(--mut)}

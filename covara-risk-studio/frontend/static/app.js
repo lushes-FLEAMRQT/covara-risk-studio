@@ -359,7 +359,7 @@ function weather(d){const t0=performance.now(),g=d.g,key=FIT.key+'|'+EV.ver;
  const dayVaR=k=>{const L=new Float64Array(N);for(let i=0;i<N;i++)L[i]=-(sim.cum[i*H+k]-(k?sim.cum[i*H+k-1]:0))*V;L.sort();return qu(L,S.conf)};
  const norm=h=>V*(d.z*Math.sqrt(h*g.v0)-g.m*h);
  const hz=HZ.map(h=>{let s=0;for(let k=0;k<h;k++)s+=fan[2][k];const ratio=s/h/lr,evs=em.list.filter(e=>e.i<h);let lv=lvOf(ratio);
-  if(lv<3&&evs.some(e=>fan[2][e.i]/lr>=1.5))lv++;const L=loss(h);return{h,ratio,lv,n:evs.length,v:qu(L,S.conf),e:es(L,S.conf)}});
+  if(lv<3&&evs.some(e=>fan[2][e.i]/lr>=1.5))lv++;const L=loss(h);return{h,ratio,lv,n:evs.length,evs,v:qu(L,S.conf),e:es(L,S.conf)}});
  let s5=0;for(let k=0;k<5;k++)s5+=dayVaR(k);
  const Lh=loss(S.h),vix=vixCmp(d,hz[2].ratio*lr);
  const w={lr,fan,hz,em,dr,vix,var5:hz[1].v,norm5:norm(5),day5:s5/5-norm(1),varH:qu(Lh,S.conf),esH:es(Lh,S.conf),paths:N};
@@ -522,6 +522,9 @@ const WICON={sun:'<circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5
  rain:`<path d="${CLOUD}" transform="translate(0 -6)"/><path d="M18 35l-2 5M25 35l-2 5M32 35l-2 5"/>`,
  storm:`<path d="${CLOUD}" transform="translate(0 -7)"/><path d="M26 31l-5 7h6l-4 7"/>`};
 const wIcon=(lv,cls='')=>`<svg class="wi ${cls}" viewBox="0 0 48 48" aria-hidden="true" style="color:var(${WL[lv].c})">${WICON[WL[lv].ic]}</svg>`;
+/* Termine einer Karte in Alltagssprache: „Quartalszahlen Tesla“, „3× Quartalszahlen“, „Inflationsdaten“, „Fed-Zinsentscheid“ */
+const evNames=evs=>{const er=evs.filter(e=>e.kind==='earn'),o=[];if(er.length===1)o.push(`Quartalszahlen ${esc(D.names[er[0].k]||er[0].tk)}`);else if(er.length)o.push(`${er.length}× Quartalszahlen`);
+ if(evs.some(e=>e.kind==='cpi'))o.push('Inflationsdaten');if(evs.some(e=>e.kind==='fomc'))o.push('Fed-Zinsentscheid');return o.join(', ')};
 const ddm=x=>new Date(x+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});
 function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-h').textContent=w.head;
@@ -531,7 +534,7 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-note').textContent=EV.loading?'Termine werden geladen …':[EV.earnErr&&'Die Termine der Quartalszahlen fehlen gerade, die Prognose rechnet ohne sie.',EV.macroErr&&'Die Markt-Termine fehlen gerade.',!w.vix&&'Keine VIX-Daten, der Vergleich mit dem Markt entfällt.'].filter(Boolean).join(' ');
  /* Wetterleiste */
  const NM=['Heute','1 Woche','1 Monat','3 Monate'],BAD=['Schlechter Tag:','Schlechte Woche:','Schlechter Monat:','Schlechte 3 Monate:'];
- $('#v-wx').innerHTML=w.hz.map((x,i)=>`<div class="wc${i===0?' on':''}"><span class="wc-n">${NM[i]}</span>${wIcon(x.lv)}<b>${WL[x.lv].n}</b><span>${BAD[i]} <strong>${ls(x.v)}</strong> oder mehr</span><span class="small">${x.n===0?'keine Termine':x.n===1?'1 Termin':x.n+' Termine'}</span></div>`).join('');
+ $('#v-wx').innerHTML=w.hz.map((x,i)=>`<div class="wc"><span class="wc-n">${NM[i]}</span>${wIcon(x.lv)}<b>${WL[x.lv].n}</b><span>${BAD[i]}<br><strong>${ls(x.v)}</strong> oder mehr</span>${x.n?`<span class="small">${x.n===1?'1 Termin':x.n+' Termine'}: ${evNames(x.evs)}</span>`:''}</div>`).join('');
  $('#v-lr').textContent=pc(w.lr,0);
  /* Was kommt */
  const ev=w.em.list;
@@ -539,7 +542,7 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  /* Sturmtreiber */
  const dr=w.dr,ord=d.tks.map((_,k)=>k).sort((a,b)=>dr.share[b]-dr.share[a]).slice(0,5),mx=Math.max(...ord.map(k=>Math.max(dr.share[k],d.w[k])),.01);
  $('#v-dr').innerHTML=rowsHtml(ord.map(k=>({n:`<span class="tk">${esc(d.tks[k])}</span>`,v:Math.max(0,dr.share[k]),w:d.w[k],c:dr.share[k]>d.w[k]*1.3?'neg':'',t:`<b>${pc(dr.share[k],0)}</b> · ${pc(d.w[k],0)} Gewicht`})),mx);
- $('#v-drl').textContent=`Wenn du das Gewicht von ${d.names[dr.top]} halbierst (${pc(d.w[dr.top],0)} → ${pc(dr.x,0)}), ändert sich die schlechte Woche um ${sg(dr.dv)}.`;
+ $('#v-drl').textContent=`Wenn du das Gewicht von ${d.names[dr.top]} halbierst (${pc(d.w[dr.top],0)} → ${pc(dr.x,0)}), ${Math.abs(dr.dv)<1?'ändert sich die schlechte Woche kaum':`kostet eine schlechte Woche ${eur(Math.abs(dr.dv))} ${dr.dv<0?'weniger':'mehr'}`}.`;
  /* Markt gegen Modell */
  $('#v-mm').hidden=!w.vix;
  if(w.vix){$('#v-mmt').textContent=w.vix.msg;$('#v-mmk').innerHTML=kpi('Modell, 1 Monat',pc(w.vix.model,0),'Prognose für dein Depot')+kpi('Markt, über den VIX',pc(w.vix.impl,0),`VIX heute ${nf(w.vix.lvl,1)}`)}
@@ -771,6 +774,7 @@ function stTip(s,ev){const v=s._m,r=ST.res;if(!v||!r||!r.data)return;const c=r.d
 function bindStress(){$('#s-km').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ST.k=b.dataset.k;renderST()});
  $('#s-retry').addEventListener('click',()=>{ST.res=null;loadST();renderST()});
  $('#s-det').addEventListener('toggle',()=>stSvg($('#s-g')));
+ $('#v-chart').addEventListener('toggle',()=>{if($('#v-chart').open)vRedraw()});
  $('#v-pro').addEventListener('toggle',()=>{if(D&&D.w2&&D.w2.vix)sparkSvg($('#v-sp'),D.w2.vix.spark)});
  const s=$('#s-g');s.addEventListener('mousemove',e=>stTip(s,e));s.addEventListener('touchstart',e=>stTip(s,e),{passive:true});
  s.addEventListener('mouseleave',()=>{vTip(s).hidden=true;const c=s.querySelector('#s-cur');if(c)c.setAttribute('visibility','hidden')});
@@ -930,7 +934,7 @@ $$('#v-lg button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.
 {const L=$('#v-ev'),at=e=>e.target.closest&&e.target.closest('li[data-ei]');
  L.addEventListener('mouseover',e=>{const li=at(e);if(li)vHL(+li.dataset.ei,true)});L.addEventListener('mouseleave',()=>vHL(-1,true));
  L.addEventListener('focusin',e=>{const li=at(e);if(li)vHL(+li.dataset.ei,true)});L.addEventListener('focusout',()=>vHL(-1,true));
- L.addEventListener('click',e=>{const li=at(e);if(!li||!D||!D.w2)return;const ev=D.w2.em.list[+li.dataset.ei],j=D.g.sig.length-1+ev.i,s=$('#v-g');if(!s._v)return;if(j<s._v.a||j>s._v.b)vSet({a:j-(s._v.b-s._v.a)/2,b:j+(s._v.b-s._v.a)/2});requestAnimationFrame(()=>requestAnimationFrame(()=>{vShow(s,j,+li.dataset.ei);s.scrollIntoView({block:'nearest',behavior:'smooth'})}))})}
+ L.addEventListener('click',e=>{const li=at(e);if(!li||!D||!D.w2)return;{const dc=$('#v-chart');if(!dc.open){dc.open=true;return}}const ev=D.w2.em.list[+li.dataset.ei],j=D.g.sig.length-1+ev.i,s=$('#v-g');if(!s._v)return;if(j<s._v.a||j>s._v.b)vSet({a:j-(s._v.b-s._v.a)/2,b:j+(s._v.b-s._v.a)/2});requestAnimationFrame(()=>requestAnimationFrame(()=>{vShow(s,j,+li.dataset.ei);s.scrollIntoView({block:'nearest',behavior:'smooth'})}))})}
 {const mq=matchMedia('(hover:none)'),hint=()=>$('#v-hint').textContent=mq.matches?'Tippen oder wischen zeigt Werte. Unten das Fenster ziehen, um hineinzuzoomen.':'Fahr über das Diagramm für Werte. Bereich aufziehen zum Vergrößern, Doppelklick setzt zurück. Auch mit Tastatur: Pfeile, + und −.';hint();mq.addEventListener('change',hint)}
 /* ---------- Depot-Import: Dateien → Spalten erkennen (ggf. zuordnen) → Prüfen → Übernehmen ---------- */
 const IMP={files:[],rows:[],seq:0,map:{},tables:[]};

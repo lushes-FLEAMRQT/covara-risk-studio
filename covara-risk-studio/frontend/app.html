@@ -172,22 +172,25 @@
   </section>
 
   <section class="page" data-page="vola" hidden>
+    <p class="v-in">Wie beim Wetterbericht: Covara schätzt, ob die nächsten Tage und Wochen an der Börse eher ruhig oder unruhig werden, und was das in Euro für dein Depot heißt.</p>
     <h2 class="find" id="v-h">–</h2>
     <p class="lead" id="v-l"></p>
     <p class="small" id="v-note" aria-live="polite"></p>
     <div class="wx" id="v-wx"></div>
+    <div class="panel"><h3>So sagen wir unser Wetter voraus</h3><p class="mut">Schwankungen kommen in Wellen: Auf unruhige Tage folgen oft weitere unruhige Tage, dann beruhigt es sich wieder. Schlechte Nachrichten bewegen die Kurse dabei stärker als gute. Bekannte Termine wie Quartalszahlen oder Zinsentscheide bringen oft Sprünge, wie groß sie üblich sind, messen wir an den letzten Terminen. Aus all dem spielen wir 2.000 mögliche Zukünfte für die nächsten drei Monate durch.</p></div>
+    <div class="two">
+      <div class="panel"><div class="ph"><h3>Was kommt</h3><span class="small">nächste 90 Tage</span></div><ul class="wev" id="v-ev"></ul></div>
+      <div class="panel"><div class="ph"><h3>Sturmtreiber</h3><span class="small">nächste Woche</span></div><div class="lgd" aria-hidden="true"><span><i class="lg-b"></i>Anteil an der Unruhe</span><span><i class="lg-m"></i>Gewicht (Anteil am Geld)</span><span><i class="lg-b neg"></i>deutlich mehr als das Gewicht</span></div><div class="rows" id="v-dr"></div><p id="v-drl"></p><button type="button" class="btn gh sm" id="v-drb">Ausprobieren</button></div>
+    </div>
+    <details class="prof" id="v-chart"><summary>Für Profis: Schwankung gestern, heute und in drei Monaten</summary><div class="prof-b">
     <div class="panel">
-      <div class="ph"><h3>Schwankung gestern, heute und in drei Monaten</h3><div class="vctl"><div class="seg" id="v-un" role="group" aria-label="Einheit"><button data-u="p" aria-pressed="true">Schwankung %</button><button data-u="e" aria-pressed="false">Schlechter Tag €</button></div><div class="seg" id="v-rg" role="group" aria-label="Zeitraum"><button data-r="3" aria-pressed="false">3 Monate</button><button data-r="1" aria-pressed="true">1 Jahr</button><button data-r="2" aria-pressed="false">2 Jahre</button></div></div></div>
+      <div class="ph"><h3 class="sr">Schwankung gestern, heute und in drei Monaten</h3><div class="vctl"><div class="seg" id="v-un" role="group" aria-label="Einheit"><button data-u="p" aria-pressed="true">Schwankung %</button><button data-u="e" aria-pressed="false">Schlechter Tag €</button></div><div class="seg" id="v-rg" role="group" aria-label="Zeitraum"><button data-r="3" aria-pressed="false">3 Monate</button><button data-r="1" aria-pressed="true">1 Jahr</button><button data-r="2" aria-pressed="false">2 Jahre</button></div></div></div>
       <div class="fig" style="min-height:380px"><svg id="v-g" tabindex="0" role="img" aria-label="Schwankung der Vergangenheit und Prognose-Fächer mit Terminen. Pfeiltasten zeigen einzelne Tage, Plus und Minus zoomen."></svg></div>
       <div class="vnav"><svg id="v-nav" role="img" aria-label="Übersicht über den ganzen Zeitraum, das Fenster legt den Ausschnitt fest"></svg></div>
       <p class="small vhint" id="v-hint"></p>
       <div class="vlg small" id="v-lg"><span><i class="h"></i>Schwankung p.a.</span><span><i class="f"></i>Prognose (Median)</span><button type="button" data-ly="b2"><i class="b2"></i>50 % der Zukünfte</button><button type="button" data-ly="b1"><i class="b1"></i>80 % der Zukünfte</button><button type="button" data-ly="l"><i class="l"></i>langfristig&nbsp;<b id="v-lr"></b></button><button type="button" data-ly="e"><i class="e"></i>Termine</button><button type="button" data-ly="p"><i class="p2"></i><i class="p3"></i>unruhige Phasen</button><span class="small">Klicken blendet ein und aus</span></div>
     </div>
-    <div class="two">
-      <div class="panel"><div class="ph"><h3>Was kommt</h3><span class="small">nächste 90 Tage</span></div><ul class="wev" id="v-ev"></ul></div>
-      <div class="panel"><div class="ph"><h3>Sturmtreiber</h3><span class="small">nächste Woche</span></div><div class="lgd" aria-hidden="true"><span><i class="lg-b"></i>Anteil an der Unruhe</span><span><i class="lg-m"></i>Gewicht (Anteil am Geld)</span><span><i class="lg-b neg"></i>deutlich mehr als das Gewicht</span></div><div class="rows" id="v-dr"></div><p id="v-drl"></p><button type="button" class="btn gh sm" id="v-drb">Ausprobieren</button></div>
-    </div>
-    <div class="panel"><h3>So rechnen wir</h3><p class="mut">Schwankungen kommen in Wellen: Auf unruhige Tage folgen oft weitere unruhige Tage, dann beruhigt es sich wieder. Schlechte Nachrichten bewegen die Kurse dabei stärker als gute. Bekannte Termine wie Quartalszahlen oder Zinsentscheide bringen oft Sprünge, wie groß sie üblich sind, messen wir an den letzten Terminen. Aus all dem spielen wir 2.000 mögliche Zukünfte für die nächsten drei Monate durch.</p></div>
+    </div></details>
     <details class="prof" id="v-pro"><summary>Für Profis: Markt gegen Modell, Prognosegüte, Modelldetails</summary><div class="prof-b">
     <div class="two">
       <div class="panel" id="v-mm"><h3>Markt gegen Modell</h3><p id="v-mmt"></p><div class="kpis" id="v-mmk"></div><div class="fig spk"><svg id="v-sp" role="img" aria-label="VIX im letzten Jahr"></svg></div><p class="small">VIX: die Schwankung, die der Optionsmarkt für den S&amp;P 500 erwartet. Umgerechnet auf dein Depot mit seinem Beta.</p></div>
