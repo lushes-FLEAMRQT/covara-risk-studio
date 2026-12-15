@@ -22,7 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .data import MACRO, UNIVERSE, DataError, events, history, long_prices, long_returns, norm, random_tickers, resolve, search_names
+from .data import MACRO, UNIVERSE, DataError, events, first_dates, history, long_prices, long_returns, norm, random_tickers, resolve, search_names
 from . import auth, backtest, gemini, stress
 from .importer import FIELDS, ReadError, guess, load, positions
 
@@ -178,6 +178,16 @@ def api_events(body: EventsIn, request: Request):
     need_login(request)
     try:
         return events(body.tickers)
+    except Exception:
+        return {}
+
+
+@app.post("/api/first-dates")
+def api_first_dates(body: EventsIn, request: Request):
+    """Erster Handelstag je Symbol: {"TSLA": "2010-06-01"}. Fehler → leeres Ergebnis, die App zeigt dann keinen Hinweis."""
+    need_login(request)
+    try:
+        return first_dates(body.tickers)
     except Exception:
         return {}
 

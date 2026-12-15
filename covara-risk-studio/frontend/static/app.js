@@ -40,6 +40,11 @@ async function loadState(){
  if(data)useState({...(data.settings||{}),...(data.depot||{})});
  return true}
 let HD=null,D=null,T=0,DATES=[];
+/* Anzeige-Namen ohne Rechtsform: „Tesla, Inc.“ → „Tesla“, „Coca-Cola Company (The)“ → „Coca-Cola“. Ticker bleiben unverändert. */
+const NICE={'Alphabet':'Alphabet (Google)','Meta Platforms':'Meta (Facebook)'};
+function niceName(n){if(!n)return n;let s=String(n).replace(/\s*\((The|Class [A-Z])\)/gi,'').trim(),o;
+ do{o=s;s=s.replace(/\s+(and|&)\s+(Company|Co\.?)$/i,'').replace(/,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|Ltd\.?|Limited|N\.V\.|S\.A\.|SE|AG|Holdings?|Group)$/i,'').replace(/^The\s+/i,'').trim()}while(s!==o&&s);
+ s=s||String(n);return NICE[s]||s}
 
 /* ---------- Server ---------- */
 /* Hinweis unten am Rand, solange mindestens eine Anfrage länger als 8 Sekunden läuft */
@@ -162,7 +167,7 @@ function renderRisk(){
 
 /* ---------- Rechnen ---------- */
 function compute(){if(!HD||!S.pf)return;
- const idx=S.pf.map(p=>HD.tickers.indexOf(p.tk)),RR=idx.map(i=>HD.returns[i]),M=HD.market,names=idx.map(i=>HD.names[i]),sect=idx.map(i=>HD.sectors[i]);
+ const idx=S.pf.map(p=>HD.tickers.indexOf(p.tk)),RR=idx.map(i=>HD.returns[i]),M=HD.market,names=idx.map(i=>niceName(HD.names[i])),sect=idx.map(i=>HD.sectors[i]);
  T=M.length;DATES=HD.dates.map(d=>new Date(d+'T12:00:00'));
  const last=idx.map(i=>HD.last[i]),val=S.pf.map((p,k)=>p.sh*last[k]),V=val.reduce((a,b)=>a+b),w=val.map(v=>v/V),n=idx.length,{C}=covM(RR),rk=risk(w,C),h=S.h,sh=Math.sqrt(h),z=Pinv(S.conf);
  const R=new Float64Array(T);for(let t=0;t<T;t++){let s=0;for(let k=0;k<n;k++)s+=w[k]*RR[k][t];R[t]=s}
@@ -226,7 +231,7 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
    el:`5 Aktien mehr, gleich gewichtet: ${vl()}`,...chg(dv),b:'Depot ändern',go:()=>go('depot')})}
  /* Stil: Faktor mit |t| ≥ 2 und größtem |Beta|, Wirkung = |Beta| × 10 % × Depotwert */
  const sig=d.f?d.f.st.filter(x=>x.k!=='MKT'&&Math.abs(x.t)>=2).sort((a,b)=>Math.abs(b.b)-Math.abs(a.b)):[];
- if(sig[0]){const f=sig[0],tl=f.b>0?f.p:f.m,e=Math.abs(f.b)*.1*d.V;
+ if(false&&sig[0]){const f=sig[0],tl=f.b>0?f.p:f.m,e=Math.abs(f.b)*.1*d.V;
   L.push({ic:'stil',c:'--g',tag:'Stil',imp:e,h:`Du setzt auf ${tl.t}.`,t:`Laufen ${tl.g} 10 % schlechter als ${tl.o}, kostet dich das spürbar Geld.`,
    el:`wenn ${tl.g} 10 % zurückfallen`,ev:`≈ ${eur(e)} Verlust`,tone:'bad',b:'Szenario ansehen',go:()=>go('risiko','r-faktoren')})}
  /* Sektor: größter Sektor über 35 %, Wirkung wenn er auf 25 % sinkt */
@@ -241,7 +246,8 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
   t:`Das Risiko-Wetter für die nächste Woche: ${WL[wk.lv].n}. Größere Verluste sind dann wahrscheinlicher als sonst.`,
   el:'Schlechte Woche (VaR) gegenüber normal',...chg(wdv),b:'Risiko-Wetter ansehen',go:()=>go('vola')});
  /* weniger als drei Kandidaten: mit positiven Punkten auffüllen */
- const top=L.sort((a,b)=>b.imp-a.imp).slice(0,3),has=t=>top.some(x=>x.tag===t),nS=Object.keys(d.sec).length,ok=(h,t)=>({ic:'gut',c:'--t',tag:'Gut',h,t});
+ const red=Math.max(...d.rk.share)>AMPEL.konz[1],rk=x=>red&&x.tag==='Klumpen'?0:red&&x.tag==='Streuung'?1:2;
+ const top=L.sort((a,b)=>rk(a)-rk(b)||b.imp-a.imp).slice(0,3),has=t=>top.some(x=>x.tag===t),nS=Object.keys(d.sec).length,ok=(h,t)=>({ic:'gut',c:'--t',tag:'Gut',h,t});
  const good=[nS>=4&&!has('Sektor')&&ok(`Gut verteilt über ${nS} Sektoren.`,'Keine Branche bestimmt allein, wie es deinem Depot geht.'),
   !has('Klumpen')&&Math.max(...d.rk.share)<=.25&&ok('Kein Wert dominiert dein Risiko.','Das Risiko verteilt sich auf mehrere Aktien.'),
   d.f&&d.f.idio<=.15&&ok('Wenig firmenspezifisches Risiko.','Dein Depot schwankt vor allem mit dem Markt, einzelne Firmen fallen kaum ins Gewicht.'),
@@ -529,6 +535,8 @@ const wIcon=(lv,cls='')=>`<svg class="wi ${cls}" viewBox="0 0 48 48" aria-hidden
 const evNames=evs=>{const er=evs.filter(e=>e.kind==='earn'),o=[];if(er.length===1)o.push(`Quartalszahlen ${esc(D.names[er[0].k]||er[0].tk)}`);else if(er.length)o.push(`${er.length}× Quartalszahlen`);
  if(evs.some(e=>e.kind==='cpi'))o.push('Inflationsdaten');if(evs.some(e=>e.kind==='fomc'))o.push('Fed-Zinsentscheid');return o.join(', ')};
 const ddm=x=>new Date(x+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});
+/* Legende: was die Wetter-Stufen bedeuten (Prognose im Vergleich zur üblichen Schwankung) */
+const WLD=['weniger Risiko als üblich','normales Börsenrisiko','mehr Risiko als üblich','deutlich mehr Risiko als üblich'];
 function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-h').textContent=w.head;
  {const t=w.hz[0].v,r=D.his.v,q=t/r,cmp=q>=1.05?'mehr als':q<=.95?'weniger als':'etwa so viel wie';
@@ -538,6 +546,7 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  /* Wetterleiste */
  const NM=['Heute','1 Woche','1 Monat','3 Monate'],BAD=['Schlechter Tag:','Schlechte Woche:','Schlechter Monat:','Schlechte 3 Monate:'];
  $('#v-wx').innerHTML=w.hz.map((x,i)=>`<div class="wc"><span class="wc-n">${NM[i]}</span>${wIcon(x.lv)}<b>${WL[x.lv].n}</b><span>${BAD[i]}<br><strong>${ls(x.v)}</strong> oder mehr</span>${x.n?`<span class="small">${x.n===1?'1 Termin':x.n+' Termine'}: ${evNames(x.evs)}</span>`:''}</div>`).join('');
+ $('#v-wlg').innerHTML=WL.map((l,i)=>`<span>${wIcon(i)}<b>${l.n}</b> ${WLD[i]}</span>`).join('');
  $('#v-lr').textContent=pc(w.lr,0);
  /* Was kommt */
  const ev=w.em.list;
@@ -710,12 +719,18 @@ function renderWhat(){if(!D)return;const d=D,k=S.wi,cur=d.w[k],x=S.wx??cur,{v:pv
 /* Beta zur Mitte ziehen (Blume 1971): ein Beta von heute sagt alte Krisen nur abgeschwächt voraus */
 const BLUME=2/3;
 const GS=SC.filter(s=>s.k==='2008'||s.k==='2000');
+/* Beginn der Krise (Hoch des S&P 500) und erster Handelstag je Aktie: wer damals noch nicht an der Börse war, wird markiert */
+const GS_START={'2008':'2007-10-09','2000':'2000-03-24'},FD={map:{},key:'',busy:false};
+function loadFD(){const tk=D.tks,key=tk.join();if(FD.key===key||FD.busy)return;FD.busy=true;
+ api('/api/first-dates',{tickers:tk}).then(m=>{FD.map=m&&typeof m==='object'?m:{};FD.key=key}).catch(()=>{FD.map={};FD.key=key}).finally(()=>{FD.busy=false;if(D&&D.tks.join()===key)renderStress()})}
+const notYet=(tk,k)=>{const f=FD.map[tk];return!!(f&&GS_START[k]&&f>GS_START[k])};
 function renderStress(){if(!D)return;const d=D,V=d.V,bA=d.betas.map(b=>BLUME*b+(1-BLUME)),res=GS.map(s=>shock(bA,d.sect,d.w,s.m,s.s));if(!(S.sc<GS.length))S.sc=0;
  const vs=i=>{const x=(res[i].p-GS[i].m)*V;return Math.abs(x)<1?'so viel wie der ETF':`${eur(Math.abs(x))} ${x<0?'mehr':'weniger'} Verlust als der ETF`};
  $('#s-c').innerHTML=GS.map((s,i)=>`<button class="scb" data-i="${i}" aria-pressed="${i===S.sc}"><span>${s.n}</span><b>${eur(res[i].p*V)}</b><span>${pc(res[i].p,0)} · Markt ${pc(s.m,0)}</span><span class="vs">${vs(i)}</span></button>`).join('');
  const r=res[S.sc],it=d.tks.map((_,k)=>({k,l:r.per[k]*d.w[k]*V})).sort((a,b)=>a.l-b.l),mx=Math.max(...it.map(o=>Math.abs(o.l)),1);
  $('#s-dt').textContent=GS[S.sc].n;
- $('#s-r').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(d.tks[o.k])}</span>`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(r.per[o.k],0)}`})),mx);
+ loadFD();
+ $('#s-r').innerHTML=rowsHtml(it.map(o=>({n:`<span class="tk">${esc(d.tks[o.k])}</span>${notYet(d.tks[o.k],GS[S.sc].k)?'<small class="nl">damals nicht an der Börse, geschätzt</small>':''}`,v:Math.abs(o.l),c:o.l<0?'neg':'pos',t:`<b>${o.l>=0?'+':''}${eur(o.l)}</b> · ${pc(r.per[o.k],0)}`})),mx);
  if(page()==='stress'){loadST();renderST()}}
 
 /* ---------- Echte Krisen: Kurse von 2020, 2022 und August 2024, heutige Gewichte, kaufen und halten ---------- */
@@ -729,7 +744,7 @@ async function loadST(){if(!D)return;const sig=stSig(),r=ST.res;if(r&&r.sig===si
 /* nom: „9 Monate“ (Erholungszeit: …), dat: „9 Monaten“ (nach …) */
 const dur=(d,dat)=>{const w=Math.max(1,Math.round(d/7)),m=Math.round(d/30.4);
  return d<45?(w===1?(dat?'einer Woche':'1 Woche'):`${w} ${dat?'Wochen':'Wochen'}`):d<700?(m===1?(dat?'einem Monat':'1 Monat'):`${m} ${dat?'Monaten':'Monate'}`):`${nf(d/365,1)} ${dat?'Jahren':'Jahre'}`};
-const stEst=c=>{const e=c.estimated;if(!e.length)return'';const nm=andList(e.map(x=>esc(x.name)));
+const stEst=c=>{const e=c.estimated;if(!e.length)return'';const nm=andList(e.map(x=>esc(niceName(x.name))));
  return`davon ${pc(c.est_weight,0)} geschätzt, weil ${nm} damals noch nicht an der Börse ${e.length>1?'waren':'war'}`};
 function renderST(){if(!D)return;const r=ST.res||{},V=D.V,ld=!r.data;
  $('#s-body').hidden=ld;$('#s-retry').hidden=!r.err;$('#s-a').classList.toggle('busy',ld&&!r.err);$('#s-a').style.removeProperty('--c');

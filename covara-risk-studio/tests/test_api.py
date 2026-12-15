@@ -82,3 +82,14 @@ def test_beispieldepots(demo):
 def test_backtest_prueft_gewichte(demo):
     r = demo.post("/api/backtest", json={"tickers": ["AAPL", "MSFT"], "weights": [1, -1]})
     assert r.status_code == 422 and "Gewichte" in r.json()["detail"]
+
+
+def test_erster_handelstag(demo, monkeypatch):
+    import pandas as pd
+    from backend import data
+    data._first.clear()
+    idx = pd.to_datetime(["2008-01-01", "2008-04-01", "2010-07-01"])
+    df = pd.DataFrame({("Close", "AAA"): [1.0, 2.0, 3.0], ("Close", "BBB"): [None, None, 5.0]}, index=idx)
+    monkeypatch.setattr(data.yf, "download", lambda *a, **k: df)
+    r = demo.post("/api/first-dates", json={"tickers": ["AAA", "BBB"]}).json()
+    assert r == {"AAA": "2008-01-01", "BBB": "2010-07-01"}

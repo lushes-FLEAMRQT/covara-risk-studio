@@ -337,6 +337,45 @@ def events(tickers: list[str]) -> dict[str, dict]:
     return out
 
 
+_first: dict[str, tuple[float, str | None]] = {}
+
+
+def first_dates(tickers: list[str]) -> dict[str, str | None]:
+    """Erster Handelstag je Symbol bei Yahoo (Monatsgenau aus Quartalskursen), z. B. TSLA → 2010-06-01.
+
+    Für die Gedankenspiele 2000 und 2008: Aktien, die damals noch nicht an der Börse waren, werden markiert.
+    Yahoo reicht höchstens bis 1985 zurück. Fehler ergeben None (dann zeigt die App keinen Hinweis).
+    """
+    syms = list(dict.fromkeys(norm(t) for t in tickers if t and t.strip()))
+    now = time.time()
+    out, todo = {}, []
+    for s in syms:
+        with _lock:
+            hit = _first.get(s)
+        if hit and now - hit[0] < 24 * 3600:
+            out[s] = hit[1]
+        else:
+            todo.append(s)
+    if todo:
+        try:
+            df = yf.download(todo, period="max", interval="3mo", auto_adjust=True, progress=False, threads=True)
+            close = df["Close"] if "Close" in df else pd.DataFrame()
+            if isinstance(close, pd.Series):
+                close = close.to_frame(todo[0])
+        except Exception:
+            close = pd.DataFrame()
+        for s in todo:
+            d = None
+            if s in close.columns:
+                fv = close[s].first_valid_index()
+                d = fv.date().isoformat() if fv is not None else None
+            if d:
+                with _lock:
+                    _first[s] = (now, d)
+            out[s] = d
+    return out
+
+
 def random_tickers(seed: int | None = None) -> list[str]:
     """8 bis 12 zufällige S&P-500-Aktien, die genug Historie bei Yahoo haben."""
     rnd = random.Random(seed)
