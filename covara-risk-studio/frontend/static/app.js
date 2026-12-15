@@ -36,11 +36,13 @@ let HD=null,D=null,T=0,DATES=[];
 
 /* ---------- Server ---------- */
 /* Hinweis unten am Rand, solange mindestens eine Anfrage länger als 8 Sekunden läuft */
-let slowN=0;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait');w.textContent=matchMedia('(max-width:600px)').matches?'Der Server wacht auf, das kann bis zu einer Minute dauern.':CV.WAKE;w.hidden=!slowN};
+/* Hinweis bei langsamen Anfragen: beim ersten Kontakt kann der Server noch schlafen, danach rechnet er nur oder Yahoo ist langsam */
+let slowN=0,awake=false;const wait=on=>{slowN=Math.max(0,slowN+(on?1:-1));const w=$('#wait'),sm=matchMedia('(max-width:600px)').matches;
+ w.textContent=awake?(sm?'Die Berechnung dauert etwas länger.':'Die Berechnung dauert etwas länger, Yahoo Finance antwortet gerade langsam.'):(sm?'Der Server wacht auf, das kann bis zu einer Minute dauern.':CV.WAKE);w.hidden=!slowN};
 async function api(path,body){let slow=false;
  try{const r=await CV.call(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},()=>{slow=true;wait(true)});
   if(r.status===401){location.href='/login';throw new Error('Bitte zuerst anmelden.')}
-  let d=null;try{d=await r.json()}catch(e){}
+  awake=true;let d=null;try{d=await r.json()}catch(e){}
   /* eigene Meldungen des Servers sind deutsch; englische Standardtexte (Not Found …) ersetzt Covara */
   if(!r.ok)throw new Error(d&&typeof d.detail==='string'&&!/^(Not Found|Method Not Allowed|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)$/.test(d.detail)?d.detail:CV.httpMsg(r.status));return d}
  finally{if(slow)wait(false)}}
@@ -71,7 +73,7 @@ function showPage(){const h=location.hash.slice(1);if(ALIAS[h]){if(ALIAS_AT[h])J
  let p=page();if(!S.pf&&!FREE.includes(p)){history.replaceState(null,'','#depot');p='depot'}
  const ready=FREE.includes(p)||!!D;$('#load').hidden=ready;$$('[data-page]').forEach(s=>s.hidden=!ready||s.dataset.page!==p);
  $$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;renderDepotNote();if(HD)srcLine();drawAll();spy();
+ $('#ptitle').textContent=PAGES[p];$('.tool .ctl').hidden=FREE.includes(p)||!D;$('.calc').hidden=p==='stress';renderDepotNote();if(HD)srcLine();drawAll();spy();
  if(ready&&JUMP){const el=document.getElementById(JUMP);if(el&&!el.closest('[hidden]')){JUMP=null;if(el.tagName==='DETAILS')el.open=true;requestAnimationFrame(()=>el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'}))}}}
 /* zu einer Seite und optional zu einem Abschnitt darauf */
 function go(p,id){JUMP=id||null;if(location.hash==='#'+p)showPage();else location.hash=p}
@@ -215,7 +217,7 @@ function levers(d){const L=[],n=d.w.length,sh=Math.sqrt(S.h),nm=k=>esc(d.names[k
    b:can?'Szenario ansehen':null,go:can?()=>{S.cs=sn;S.cx=-.2;$('#cs').value=sn;$('#cx').value=-.2;save();renderCustom();go('stress','s-own')}:null})}
  /* Unruhige Phase: Risiko-Wetter der nächsten Woche, Wirkung = VaR 1 Woche (Prognose) − VaR 1 Woche (normal) */
  const wk=d.w2.hz[1],wdv=d.w2.var5-d.w2.norm5;
- if(wk.lv>=2)L.push({ic:'vola',c:WL[wk.lv].c,tag:'Wetter',imp:Math.abs(wdv),h:'Eine unruhige Phase steht an.',
+ if(false&&wk.lv>=2)L.push({ic:'vola',c:WL[wk.lv].c,tag:'Wetter',imp:Math.abs(wdv),h:'Eine unruhige Phase steht an.',
   t:`Das Risiko-Wetter für die nächste Woche: ${WL[wk.lv].n}. Größere Verluste sind dann wahrscheinlicher als sonst.`,
   el:'Schlechte Woche (VaR) gegenüber normal',...chg(wdv),b:'Risiko-Wetter ansehen',go:()=>go('vola')});
  /* weniger als drei Kandidaten: mit positiven Punkten auffüllen */
@@ -403,7 +405,7 @@ const AMP_S=[{c:'--t',i:'✓',n:'Grün'},{c:'--warn',i:'!',n:'Gelb'},{c:'--bad',
 const hVery=()=>({1:'Sehr schlechter Tag',10:'Sehr schlechte zwei Wochen',21:'Sehr schlechter Monat'}[S.h]);
 /* wie oft der sehr schlechte Zeitraum vorkommt: „etwa zwei- bis dreimal im Jahr“ oder „etwa einmal in 17 Jahren“ */
 function onceIn(){const n=(1-S.conf)*252/S.h;if(n>=1)return often(S.conf,S.h);const X=Math.round(1/n);return X<=1?'etwa einmal im Jahr':`etwa einmal in ${X} Jahren`}
-function ampels(d){const q=d.volA/d.etf.vol,dr=d.retA-d.ixA,sh=d.rk.share,km=sh.indexOf(Math.max(...sh)),m=sh[km],nm=esc(d.names[km]),fd=d.sect[km]==='ETF/Fonds',one=fd?'ein Fonds':'eine Aktie',
+function ampels(d){const r1=x=>Math.round(x*1000)/1000,q=d.volA/d.etf.vol,dr=Math.round((r1(d.retA)-r1(d.ixA))*1000)/1000,sh=d.rk.share,km=sh.indexOf(Math.max(...sh)),m=sh[km],nm=esc(d.names[km]),fd=d.sect[km]==='ETF/Fonds',one=fd?'ein Fonds':'eine Aktie',
   pp=x=>{const n=Math.round(x*1000)/10;return`${n.toLocaleString('de-DE',{maximumFractionDigits:1})} Prozentpunkt${n===1?'':'e'}`},
   inV={1:'An einem sehr schlechten Tag',10:'In sehr schlechten zwei Wochen',21:'In einem sehr schlechten Monat'}[S.h];
  const lv=q<1-AMPEL.vol?0:q>1+AMPEL.vol?2:1,lr=dr>AMPEL.ret?0:dr<-AMPEL.ret?2:1,lk=m<AMPEL.konz[0]?0:m<=AMPEL.konz[1]?1:2;
@@ -434,7 +436,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  /* Risikoklasse als Hauptbild, darunter drei Ampeln mit Zahlen im Popover */
  const sri=SRI(d.volA);
  $('#o-sri').style.setProperty('--c',`color-mix(in srgb,var(--bad) ${Math.round((sri-1)/6*100)}%,var(--t))`);
- $('#o-sri').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}"></i>`).join('');
+ $('#o-sri').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}" style="--c:color-mix(in srgb,var(--bad) ${Math.round(i/6*100)}%,var(--t))"></i>`).join('');
  $('#o-h').textContent=`Risikoklasse ${sri} von 7 · ${SRIN[sri]}`;
  $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${a.p}</div></li>`}).join('');
  /* Details: Depot gegen ETF, besserer Wert mit ✓ */
@@ -576,9 +578,9 @@ function weatherSvg(s,d){const W=s.clientWidth,H2=s.clientHeight;if(!W||!d.w2)re
  const vis=evs.map((e,n)=>({e,n,j:T0+e.i})).filter(o=>o.j>=a-.5&&o.j<=b+.5);
  if(vOn('e')){for(const {e,n,j} of vis){const x=f2(X(j)),on=n===HLE;o+=`<line class="evl" data-ei="${n}" x1="${x}" x2="${x}" y1="${m.t}" y2="${base}" stroke="var(${on?'--ink':'--mut'})" stroke-width="1" opacity="${on?.9:.35}"/><circle class="evm" data-ei="${n}" cx="${x}" cy="${base}" r="${on?6:3.5}" fill="var(${e.kind==='earn'?'--g':'--ink'})" stroke="var(--sf)" stroke-width="1.5"/>`}
   const top=[...vis].sort((p,q)=>q.e.dv-p.e.dv).slice(0,sm?2:4).sort((p,q)=>p.j-q.j),rows=[[],[],[]];
-  for(const {e,j} of top){const up=F[vOn('b1')?4:vOn('b2')?3:2][e.i]*k,cl=up>hi,t=e.short+(cl?` · bis ${fmt(up)}`:''),tw=t.length*6.6+8,x=X(j),l=Math.max(m.l+2,Math.min(x-tw/2,W-4-tw));
+  for(const {e,j} of top){const up=F[vOn('b1')?4:vOn('b2')?3:2][e.i]*k,cl=up>hi,t=e.short+(cl?` · bis ${fmt(up)}`:''),tw=t.length*7.6+12,x=X(j),l=Math.max(m.l+2,Math.min(x-tw/2,W-4-tw));
    const r=rows.findIndex(R=>R.every(([p,q])=>l>q+4||l+tw<p-4));if(r<0)continue;rows[r].push([l,l+tw]);
-   o+=`<text x="${f2(l+tw/2)}" y="${m.t+12+r*15}" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:600">${esc(t)}</text>`;
+   o+=`<text x="${f2(l+tw/2)}" y="${m.t+12+r*16}" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:600">${esc(t)}</text>`;
    if(cl)o+=`<path d="M${f2(x-4)} ${m.t+5}l4-5 4 5z" fill="var(--t)"/>`}}
  /* heute */
  if(showNow){o+=`<line x1="${f2(xn)}" x2="${f2(xn)}" y1="${m.t-8}" y2="${base}" stroke="var(--ink)" stroke-dasharray="2 3"/><circle cx="${f2(xn)}" cy="${f2(Y(now))}" r="5" fill="var(--ink)" stroke="var(--sf)" stroke-width="2"/>`;
@@ -846,6 +848,7 @@ function renderMatrix(deps,c){const key=String(c),got=deps.map(dp=>{const r=BT.r
   return`<td><span class="vb" style="--c:var(${v.c})">${v.t}</span><small>${m.x} statt ${n0(m.expected)}</small></td>`}).join('')}</tr>`).join('');
  $('#c-x').innerHTML=head+'<tbody>'+rows+'</tbody>';
  const ready=got.filter(Boolean);
+ if(!BT.smp){$('#c-xl').textContent=BT.smpErr?'Die Beispieldepots konnten nicht geladen werden, deshalb gibt es kein Fazit über mehrere Depots.':'Die übrigen Depots werden im Hintergrund geprüft …';return}
  if(ready.length<deps.length){$('#c-xl').textContent=BT.smpErr?'Die Beispieldepots konnten nicht geladen werden.':'Die übrigen Depots werden im Hintergrund geprüft …';return}
  const ok=mk=>ready.filter(L=>L.find(x=>x.key===mk).verdict==='trifft').length,under=mk=>ready.filter(L=>L.find(x=>x.key===mk).verdict==='unterschaetzt').length;
  const mx=Math.max(...MK.map(ok)),top=MK.filter(k=>ok(k)===mx),weak=MK.filter(k=>under(k)>ready.length/2),nm=ks=>andList(ks.map(k=>q(MN[k].n)));

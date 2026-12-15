@@ -39,14 +39,14 @@ const nf=(v,d=2)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFract
 const nice=(a,b,n)=>{const raw=(b-a)/n||1,st=Math.pow(10,Math.floor(Math.log10(raw))),e=raw/st,step=st*(e>5?10:e>2?5:e>1?2:1),r=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-9;v+=step)r.push(Math.abs(v)<1e-12?0:v);return r};
 
 /* ---------- Zeichner ---------- */
-function histSvg(s,L,V,E){const W=s.clientWidth,H2=s.clientHeight;if(!W)return;const lo=L[Math.floor(L.length*.002)],hi=L[Math.floor(L.length*.998)];
+function histSvg(s,L,V,E,lab=true){const W=s.clientWidth,H2=s.clientHeight;if(!W)return;const lo=L[Math.floor(L.length*.002)],hi=L[Math.floor(L.length*.998)];
  const B=W<520?24:40,bw=(hi-lo)/B,cnt=new Array(B).fill(0);for(const v of L){const k=Math.floor((v-lo)/bw);if(k>=0&&k<B)cnt[k]++}
  const m={l:12,r:12,t:34,b:30},iw=W-m.l-m.r,ih=H2-m.t-m.b,mx=Math.max(...cnt),X=p=>m.l+(p+hi)/(hi-lo)*iw;
  let o=cnt.map((c,k)=>{const l0=lo+k*bw,tl=l0+bw/2>=V,bh=c/mx*ih;return`<rect x="${(X(-(l0+bw))+.5).toFixed(1)}" y="${(m.t+ih-bh).toFixed(1)}" width="${Math.max(1,iw/B-1.5).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="var(${tl?'--bad':'--ink'})" opacity="${tl?1:.82}"/>`}).join('');
  o+=nice(-hi,-lo,W<520?3:6).filter(t=>X(t)>m.l+30&&X(t)<W-m.r-30).map(t=>`<text x="${X(t)}" y="${H2-8}" text-anchor="middle">${ek(t)}</text>`).join('');
  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih+.5}" y2="${m.t+ih+.5}" stroke="var(--ln)"/><line x1="${X(-V)}" x2="${X(-V)}" y1="${m.t-8}" y2="${m.t+ih}" stroke="var(--ink)" stroke-dasharray="4 3"/>`;
  if(E!=null)o+=`<line x1="${X(-E)}" x2="${X(-E)}" y1="${m.t-8}" y2="${m.t+ih}" stroke="var(--bad)"/>`;
- o+=`<text x="${Math.max(m.l,Math.min(X(-V)+6,W-(E!=null?(W<520?150:230):110)))}" y="${m.t-12}"><tspan style="fill:var(--ink)">VaR ${ek(-V)}</tspan>${E!=null?`<tspan dx="10" style="fill:var(--bad)">ES ${ek(-E)}</tspan>`:''}</text>`;
+ if(lab)o+=`<text x="${Math.max(m.l,Math.min(X(-V)+6,W-(E!=null?(W<520?150:230):110)))}" y="${m.t-12}"><tspan style="fill:var(--ink)">VaR ${ek(-V)}</tspan>${E!=null?`<tspan dx="10" style="fill:var(--bad)">ES ${ek(-E)}</tspan>`:''}</text>`;
  s.innerHTML=o}
 const rowsHtml=(items,mx)=>items.map(it=>`<div class="row"><span>${it.n}</span><span class="trk"><i class="${it.c||''}" style="width:${Math.max(0,Math.min(100,it.v/mx*100))}%"></i>${it.w!=null?`<em style="left:calc(${Math.min(100,it.w/mx*100)}% - 1px)"></em>`:''}</span><span class="rv">${it.t}</span></div>`).join('');
 

@@ -17,7 +17,7 @@ const TS=risk(sampW(.1),C0).sd*250000;
 const T1=(()=>{const g=gen(rng(3)),a=new Float64Array(10000);for(let i=0;i<a.length;i++)a[i]=TS*g()-20;return a.sort()})();
 const TR={s:0,t0:0,hold:false,idle:0,conf:.99,nv:.1,sc:0};
 
-function s1(){const v=qu(T1,TR.conf);$('#s1v').textContent=eur(v);{const N=Math.round(1/(1-TR.conf));$('#s1c').textContent=`${N-1} von ${N}`}histSvg($('#s1g'),T1,v,null)}
+function s1(){const v=qu(T1,TR.conf);$('#s1v').textContent=eur(v);{const N=Math.round(1/(1-TR.conf));$('#s1c').textContent=`${N-1} von ${N}`}histSvg($('#s1g'),T1,v,null,false)}
 function s2(){const w=sampW(TR.nv),r=risk(w,C0),mx=Math.max(...r.share,...w,.01);$('#s2w').textContent=pc(TR.nv,0);$('#s2v').textContent=pc(r.share[0],0);
  $('#s2g').innerHTML=rowsHtml(S10.map((u,k)=>({n:esc(u[1]),v:Math.max(0,r.share[k]),w:w[k],c:k===0?'neg':'',t:`<b>${pc(r.share[k],0)}</b>`})),mx)}
 function s3(){const sc=SC[TR.sc],r=shock(BETA,SECT,sampW(.1),sc.m,sc.s);$('#s3v').textContent=eur(r.p*250000);

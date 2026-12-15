@@ -677,3 +677,16 @@ input:disabled{opacity:.55;cursor:not-allowed}
 /* Handy und Touch: Popover klappt im Fluss auf und verdeckt nichts */
 @media(max-width:600px),(hover:none){.ap-p{position:static;margin-top:6px;box-shadow:none}.tp .ap-p{position:absolute}}
 @media(max-width:600px){.vd2{padding:20px}.ap-b{grid-template-columns:30px minmax(0,1fr);row-gap:2px;column-gap:12px}.ap-i{grid-row:span 2}.ap-h{display:none}.sri-big{gap:4px}}
+
+/* Kopfbereich: Titel links, Depotwert rechts, auch bei langer Quellenzeile */
+@media(min-width:901px){.tool{flex-wrap:nowrap}.tool>div:first-child{min-width:0}.tool .ctl{flex:none}}
+/* Stresstests: drei echte Krisen in einer Reihe */
+@media(min-width:901px){.cms.sk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Ampel-Popover am breiten Bildschirm rechts neben der Zeile, damit es keine andere Ampel verdeckt */
+@media(min-width:1360px) and (hover:hover){
+ .amps{grid-template-columns:minmax(0,600px)}
+ .ap .ap-p{left:calc(100% + 16px);right:auto;top:0;margin-top:0;width:min(420px,calc(100vw - 1040px))}
+ .ap .ap-p::before{content:"";position:absolute;left:-7px;top:20px;width:12px;height:12px;background:var(--sf);border-left:1px solid var(--ln);border-bottom:1px solid var(--ln);transform:rotate(45deg)}
+}
+/* mittlere Breite mit Maus: aufklappen statt überlagern */
+@media(max-width:1359px),(hover:none){.ap .ap-p{position:static;margin-top:6px;box-shadow:none}}
