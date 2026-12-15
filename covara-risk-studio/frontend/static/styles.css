@@ -729,3 +729,8 @@ input:disabled{opacity:.55;cursor:not-allowed}
 /* Risiko-Wetter: Karten sind reine Anzeige, ohne Rahmen */
 .wc{border:0}
 .v-in{font-size:17px;max-width:62ch;margin:0 0 4px;color:var(--mut)}
+
+/* Stresstests: Hinweis auf die Hebel unter den echten Krisen */
+.s-tip{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px;padding:16px 20px;border-radius:16px;background:var(--sf);border-left:4px solid var(--g)}
+.s-tip h3{margin:0 0 4px;font-size:24px}
+.s-tip p{margin:0;max-width:62ch}

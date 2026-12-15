@@ -115,6 +115,7 @@ function bind(){
  $('#v-drb').addEventListener('click',()=>{if(!D||!D.w2)return;const dr=D.w2.dr;S.wi=dr.top;S.wx=dr.x;S.wauto=false;save();renderAll();go('risiko','r-aktien')});
  $('#r-jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){const el=document.getElementById(b.dataset.j);if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({behavior:CV.RM?'auto':'smooth',block:'start'})}});
  $('#wx').addEventListener('input',e=>{const v=+e.target.value,c=D?D.w[S.wi]:v;S.wx=Math.abs(v-c)<.006?c:v;renderWhat();save()});
+ $('#s-tipb').addEventListener('click',()=>go('portfolio','o-hebel'));
  $('#s-c').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;S.sc=+b.dataset.i;renderStress();save()});
  $('#cm').addEventListener('input',e=>{S.cm=+e.target.value;renderCustom();save()});
  $('#cs').addEventListener('change',e=>{S.cs=e.target.value;renderCustom();save()});
@@ -739,6 +740,7 @@ function renderST(){if(!D)return;const r=ST.res||{},V=D.V,ld=!r.data;
  const est=stEst(w);
  $('#s-l').innerHTML=`Ein S&amp;P-500-ETF in gleicher Höhe: ${eur(-w.market_loss*V)} (${pc(w.market_loss,0)}). `+
   (w.recovery==null?'Dein Depot ist bis heute nicht wieder auf dem Stand vor der Krise.':`Nach ${dur(w.recovery,1)} war dein Depot wieder auf dem Stand vor der Krise.`)+(est?` <span class="small">(${cap(est)}.)</span>`:'');
+ $('#s-tipt').textContent=`Im ${w.name} hättest du ${eur(-w.loss*V)} verloren. Was dein Depot robuster machen könnte, siehst du bei den Hebeln.`;
  $('#s-p').textContent=`Geprüft an ${C.length===3?'drei':C.length} echten Krisen mit den Kursen von damals, in Euro und bei heutigem Depotwert.`;
  $('#s-k').innerHTML=C.map(c=>{const e=stEst(c),bad=c.loss<c.market_loss-.02,good=c.loss>c.market_loss+.02;return`<div class="cm${c.key===w.key?' top':''}" style="--c:var(${bad?'--bad':good?'--t':'--warn'})">
   <div class="cm-h"><span class="cm-n">${esc(c.name.replace(/ \d{4}$/,''))}</span>${c.key===w.key?'<span class="cm-r">Härtester Fall</span>':''}</div><span class="cm-f">${monY(c.start)} bis ${monY(c.trough)}</span>
