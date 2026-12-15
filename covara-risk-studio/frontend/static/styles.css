@@ -774,3 +774,12 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .wlg .wi{width:22px;height:22px;stroke-width:2.6}
 /* Startseite Frage 1: „oder mehr“ kleiner neben der großen Zahl */
 .num small{font-size:.38em;color:var(--ink);font-family:Manrope,sans-serif;font-weight:500}
+
+/* Handy: Tabelle „Details mit Zahlen“ passt in 390 px */
+.only-s{display:none}
+@media(max-width:600px){.only-s{display:inline}}
+.wev li.evm{display:block;padding-top:8px}
+/* Startseite auf dem Handy: nur „Anmelden“ oben rechts, Registrieren über die Anmeldeseite */
+@media(max-width:600px){.ld nav.top a[href*="registrieren"]{display:none}}
+.wev li[hidden]{display:none}
+@media(max-width:600px){#o-tb td:first-child{white-space:normal;padding-right:10px}#o-tb th,#o-tb td{padding-inline:4px}}

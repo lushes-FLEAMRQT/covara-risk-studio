@@ -471,7 +471,7 @@ function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>es
  $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${tlSvg(a.l)}<div>${a.p}</div></div></li>`}).join('');
  /* Details: Depot gegen ETF, besserer Wert mit ✓ */
  const ck=(a,b,lo,f)=>{if(f&&f(a)===f(b))return['',''];const ok=lo?a<=b:a>=b;return ok?['<span class="ok"> ✓</span>','']:['','<span class="ok"> ✓</span>']};
- $('#o-tb').innerHTML='<thead><tr><th class="l"></th><th>Dein Depot</th><th>S&amp;P-500-ETF</th></tr></thead><tbody>'+[['Rendite pro Jahr',d.retA,d.ixA,false,v=>pc(v,1)],['Schwankung pro Jahr',d.volA,d.etf.vol,true,v=>pc(v,0)],[`${hVery()}: Verlust`,d.his.v,d.etf.v,true,lsM]]
+ $('#o-tb').innerHTML='<thead><tr><th class="l"></th><th><span class="hide-s">Dein </span>Depot</th><th><span class="hide-s">S&amp;P-500-</span>ETF</th></tr></thead><tbody>'+[['Rendite pro Jahr',d.retA,d.ixA,false,v=>pc(v,1)],['Schwankung pro Jahr',d.volA,d.etf.vol,true,v=>pc(v,0)],[`${hVery()}: Verlust<span class="only-s"> (oder mehr)</span>`,d.his.v,d.etf.v,true,v=>`${ls(v)}<span class="hide-s"> oder mehr</span>`]]
   .map(([l,a,b,lo,f])=>{const m=ck(a,b,lo,f);return`<tr><td class="l">${l}</td><td>${f(a)}${m[0]}</td><td>${f(b)}${m[1]}</td></tr>`}).join('')+'</tbody>';
  /* drei wichtigste Punkte */
  $('#o-lv').innerHTML=d.levers.map(lvHtml).join('');
@@ -537,6 +537,7 @@ const evNames=evs=>{const er=evs.filter(e=>e.kind==='earn'),o=[];if(er.length===
 const ddm=x=>new Date(x+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});
 /* Legende: was die Wetter-Stufen bedeuten (Prognose im Vergleich zur üblichen Schwankung) */
 const WLD=['weniger Risiko als üblich','normales Börsenrisiko','mehr Risiko als üblich','deutlich mehr Risiko als üblich'];
+let EVALL=false; /* „Was kommt“: alle Termine zeigen oder nur die ersten 5 */
 function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-h').textContent=w.head;
  {const t=w.hz[0].v,r=D.his.v,q=t/r,cmp=q>=1.05?'mehr als':q<=.95?'weniger als':'etwa so viel wie';
@@ -550,7 +551,7 @@ function renderWeather(){const d=D,w=d.w2,g=d.g;if(!w)return;
  $('#v-lr').textContent=pc(w.lr,0);
  /* Was kommt */
  const ev=w.em.list;
- $('#v-ev').innerHTML=EV.loading&&!ev.length?'<li class="mut">Termine werden geladen …</li>':ev.length?ev.slice(0,12).map((e,n)=>`<li data-ei="${n}" tabindex="0"><span class="d">${ddm(e.date)}</span><span><b>${esc(e.label)}</b><small>${isFinite(e.jump)?`${e.kind==='earn'?'üblich':'S&amp;P 500 üblich'} ±${pc(e.jump,1)}`:'noch zu wenig Erfahrung mit diesem Termin'} · ${e.with?`am selben Tag wie ${esc(e.with)}`:e.mult<1.05?'kaum Effekt aufs Depot':`Depot schwankt an dem Tag etwa ${nf(e.mult,1)}-mal so stark`}</small></span></li>`).join('')+(ev.length>12?`<li class="small">und ${ev.length-12} weitere</li>`:''):'<li class="mut">Keine bekannten Termine in den nächsten 90 Tagen.</li>';
+ $('#v-ev').innerHTML=EV.loading&&!ev.length?'<li class="mut">Termine werden geladen …</li>':ev.length?ev.map((e,n)=>`<li data-ei="${n}" tabindex="0"${n>=5&&!EVALL?' hidden':''}><span class="d">${ddm(e.date)}</span><span><b>${esc(e.label)}</b><small>${isFinite(e.jump)?`${e.kind==='earn'?'üblich':'S&amp;P 500 üblich'} ±${pc(e.jump,1)}`:'noch zu wenig Erfahrung mit diesem Termin'} · ${e.with?`am selben Tag wie ${esc(e.with)}`:e.mult<1.05?'kaum Effekt aufs Depot':`Depot schwankt an dem Tag etwa ${nf(e.mult,1)}-mal so stark`}</small></span></li>`).join('')+(ev.length>5?`<li class="evm"><button type="button" class="btn gh sm" id="v-evm">${EVALL?'Weniger anzeigen':`Alle ${ev.length} Termine anzeigen`}</button></li>`:''):'<li class="mut">Keine bekannten Termine in den nächsten 90 Tagen.</li>';
  /* Sturmtreiber */
  const dr=w.dr,ord=d.tks.map((_,k)=>k).sort((a,b)=>dr.share[b]-dr.share[a]).slice(0,5),mx=Math.max(...ord.map(k=>Math.max(dr.share[k],d.w[k])),.01);
  $('#v-dr').innerHTML=rowsHtml(ord.map(k=>({n:`<span class="tk">${esc(d.tks[k])}</span>`,v:Math.max(0,dr.share[k]),w:d.w[k],c:dr.share[k]>d.w[k]*1.3?'neg':'',t:`<b>${pc(dr.share[k],0)}</b> · ${pc(d.w[k],0)} Gewicht`})),mx);
@@ -951,6 +952,7 @@ $$('#v-un button').forEach(b=>b.addEventListener('click',()=>{S.vu=b.dataset.u;s
 const vLg=()=>$$('#v-lg button').forEach(x=>x.setAttribute('aria-pressed',vOn(x.dataset.ly)));vLg();
 $$('#v-lg button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.ly,h=new Set(S.vh||[]);h.has(k)?h.delete(k):h.add(k);S.vh=[...h];save();vLg();vHide($('#v-g'));vRedraw()}));
 {const L=$('#v-ev'),at=e=>e.target.closest&&e.target.closest('li[data-ei]');
+ L.addEventListener('click',e=>{if(!e.target.closest('#v-evm'))return;EVALL=!EVALL;renderWeather()});
  L.addEventListener('mouseover',e=>{const li=at(e);if(li)vHL(+li.dataset.ei,true)});L.addEventListener('mouseleave',()=>vHL(-1,true));
  L.addEventListener('focusin',e=>{const li=at(e);if(li)vHL(+li.dataset.ei,true)});L.addEventListener('focusout',()=>vHL(-1,true));
  L.addEventListener('click',e=>{const li=at(e);if(!li||!D||!D.w2)return;{const dc=$('#v-chart');if(!dc.open){dc.open=true;return}}const ev=D.w2.em.list[+li.dataset.ei],j=D.g.sig.length-1+ev.i,s=$('#v-g');if(!s._v)return;if(j<s._v.a||j>s._v.b)vSet({a:j-(s._v.b-s._v.a)/2,b:j+(s._v.b-s._v.a)/2});requestAnimationFrame(()=>requestAnimationFrame(()=>{vShow(s,j,+li.dataset.ei);s.scrollIntoView({block:'nearest',behavior:'smooth'})}))})}
