@@ -135,7 +135,7 @@ const hName=()=>({1:'1 Tag',10:'10 Tage',21:'1 Monat'}[S.h]);
 function renderRisk(){
  for(const [id,v,x] of [['#sc-c',String(S.conf),'#sc-cx'],['#sc-h',String(S.h),'#sc-hx']]){let txt='';
   $$(id+' button').forEach(b=>{const on=b.dataset.v===v;b.setAttribute('aria-pressed',on);if(on)txt=b.dataset.x});$(x).textContent=txt}
- {const N=Math.round(1/(1-S.conf));$('#gr').textContent={1:`der schlechteste von ${N} Tagen`,10:`die schlechtesten 2 von ${N*2} Wochen`,21:`der schlechteste von ${N} Monaten`}[S.h]}
+ $('#gr').textContent=`berechnet für ${hName()} · ${pc(S.conf)}`;
  $('#sc-now').innerHTML=D?`<span>Beispiel mit deinem Depot</span><b>${eur(D.his.v)}</b><span>${odds()} verlierst du weniger als diesen Betrag. ${D.mean.f} wird es mehr, dann im Schnitt ${eur(D.his.e)}.</span>`:'<span>Noch kein Depot geladen. Mit einem Depot steht hier ein Beispiel mit echten Zahlen.</span>'}
 
 /* ---------- Rechnen ---------- */
@@ -395,29 +395,58 @@ const ICON={klumpen:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3
  vola:'<path d="M3 13c2 0 2-5 4-5s2 9 4 9 2-12 4-12 2 8 3 8h3"/>',gut:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
 const lvHtml=(l,i)=>`<article class="lv" style="--c:var(${l.c})"><div class="lv-h"><span class="lv-i" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[l.ic]}</svg></span><span class="lv-t">${l.tag}</span></div>
  <h3>${l.h}</h3><p>${l.t}</p>${l.ev?`<div class="lv-e ${l.tone||''}"><span class="small">${l.el}</span><b>${l.ev}</b></div>`:'<span></span>'}${l.b?`<button type="button" class="btn gh sm" data-lv="${i}">${l.b}</button>`:'<span></span>'}</article>`;
+/* ---------- Ampeln der Portfolio-Seite ----------
+   Schwellen an einer Stelle: Schwankung ±10 % gegenüber dem ETF, Rendite ±1 Prozentpunkt pro Jahr,
+   Streuung: größter Risikoanteil einer Aktie (wie auf der Risiko-Seite) unter 20 % grün, bis 35 % gelb, darüber rot */
+const AMPEL={vol:.10,ret:.01,konz:[.20,.35]};
+const AMP_S=[{c:'--t',i:'✓',n:'Grün'},{c:'--warn',i:'!',n:'Gelb'},{c:'--bad',i:'✕',n:'Rot'}];
+const hVery=()=>({1:'Sehr schlechter Tag',10:'Sehr schlechte zwei Wochen',21:'Sehr schlechter Monat'}[S.h]);
+/* wie oft der sehr schlechte Zeitraum vorkommt: „etwa zwei- bis dreimal im Jahr“ oder „etwa einmal in 17 Jahren“ */
+function onceIn(){const n=(1-S.conf)*252/S.h;if(n>=1)return often(S.conf,S.h);const X=Math.round(1/n);return X<=1?'etwa einmal im Jahr':`etwa einmal in ${X} Jahren`}
+function ampels(d){const q=d.volA/d.etf.vol,dr=d.retA-d.ixA,sh=d.rk.share,km=sh.indexOf(Math.max(...sh)),m=sh[km],nm=esc(d.names[km]),fd=d.sect[km]==='ETF/Fonds',one=fd?'ein Fonds':'eine Aktie',
+  pp=x=>{const n=Math.round(x*1000)/10;return`${n.toLocaleString('de-DE',{maximumFractionDigits:1})} Prozentpunkt${n===1?'':'e'}`},
+  inV={1:'An einem sehr schlechten Tag',10:'In sehr schlechten zwei Wochen',21:'In einem sehr schlechten Monat'}[S.h];
+ const lv=q<1-AMPEL.vol?0:q>1+AMPEL.vol?2:1,lr=dr>AMPEL.ret?0:dr<-AMPEL.ret?2:1,lk=m<AMPEL.konz[0]?0:m<=AMPEL.konz[1]?1:2;
+ return[
+  {n:'Schwankung',l:lv,t:['ruhiger als ein ETF','etwa wie ein ETF','unruhiger als ein ETF'][lv],
+   p:`Dein Depot schwankt ${pc(d.volA,0)} im Jahr, ein S&amp;P-500-ETF ${pc(d.etf.vol,0)}. ${inV} (${onceIn()}) verlierst du mehr als ${eur(d.his.v)}, beim ETF wären es ${eur(d.etf.v)}. `
+    +['Grün, weil dein Depot weniger schwankt als der Markt.',`Gelb, weil dein Depot ähnlich stark schwankt wie der Markt (weniger als ${pc(AMPEL.vol,0)} Unterschied).`,'Rot, weil dein Depot stärker schwankt als der Markt. Rot heißt hier: hohe Schwankung.'][lv]},
+  {n:'Rendite',l:lr,t:['mehr als ein ETF','etwa wie ein ETF','weniger als ein ETF'][lr],
+   p:`In den letzten zwei Jahren brachte dein Depot ${pc(d.retA,1)} pro Jahr, ein S&amp;P-500-ETF ${pc(d.ixA,1)}. Unterschied: ${dr<0?'−':'+'}${pp(Math.abs(dr))}. `
+    +[`Grün, weil das mehr als ${pp(AMPEL.ret)} über dem ETF liegt.`,`Gelb, weil der Unterschied höchstens ${pp(AMPEL.ret)} beträgt.`,`Rot, weil das mehr als ${pp(AMPEL.ret)} unter dem ETF liegt.`][lr]+' Vergangene Rendite ist keine Garantie.'},
+  {n:'Streuung',l:lk,t:['Risiko gut verteilt',`${one} trägt viel Risiko: ${nm}`,`Klumpenrisiko bei ${nm}`][lk],
+   p:`Den größten Anteil an deinem Risiko hat ${nm}: ${pc(m,0)} des Risikos bei ${pc(d.w[km],0)} Gewicht. `
+    +[`Grün, weil keine Position ${pc(AMPEL.konz[0],0)} oder mehr des Risikos trägt.`,`Gelb, weil ${one} ${pc(AMPEL.konz[0],0)} bis ${pc(AMPEL.konz[1],0)} des Risikos trägt.`,`Rot, weil ${one} mehr als ${pc(AMPEL.konz[1],0)} des Risikos trägt.`][lk]
+    +(fd?' Ein Fonds ist in sich schon gestreut, die Ampel zählt ihn trotzdem als eine Position.':'')+' Mehr dazu auf der Risiko-Seite unter „Welche Aktien tragen dein Risiko?“.'}]}
+/* Popover: Maus drüber, Antippen oder Tastaturfokus öffnet; Esc oder Tippen daneben schließt */
+{let pin=null;const P=b=>document.getElementById(b.getAttribute('aria-controls'));
+ const show=(b,on)=>{if(!b||!P(b))return;b.setAttribute('aria-expanded',on);P(b).hidden=!on};
+ const closeAll=ex=>$$('.pop [aria-expanded=true]').forEach(b=>{if(b!==ex)show(b,false)});
+ const trig=e=>e.target.closest('.pop [aria-controls]');
+ document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||pin)return;const p=e.target.closest('.pop'),b=p&&p.querySelector('[aria-controls]');if(b){closeAll(b);show(b,true)}});
+ document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse'||pin)return;const p=e.target.closest('.pop');if(p&&!p.contains(e.relatedTarget))show(p.querySelector('[aria-controls]'),false)});
+ document.addEventListener('click',e=>{const b=trig(e);if(!b)return;const was=pin===b;closeAll(b);show(b,!was);pin=was?null:b});
+ document.addEventListener('focusin',e=>{const b=trig(e);if(b&&b.matches(':focus-visible')){closeAll(b);show(b,true)}});
+ document.addEventListener('focusout',e=>{const b=trig(e);if(b){if(pin===b)pin=null;show(b,false)}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();pin=null}});
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')){closeAll();pin=null}})}
 function renderAll(){if(!D)return;const d=D,V=d.V,nm=k=>esc(d.names[k]),tk=k=>esc(d.tks[k]);
- /* Urteil mit Maßstab: S&P-500-ETF in gleicher Höhe */
- const r=d.ratio,lvl=r<.9?['--t','Ruhiger als der Markt']:r<1.15?['--n','Etwa wie der Markt']:r<1.4?['--warn','Erhöhtes Risiko']:['--bad','Hohes Risiko'],rd=x=>pc(Math.round(x*20)/20,0);
- const dr=d.retA-d.ixA,rl=dr>=.02?['--t','mehr als der Markt',1]:dr<=-.02?['--bad','weniger als der Markt',-1]:['--n','etwa wie der Markt',0];
- $('#o-amp').style.setProperty('--c',`var(${lvl[0]})`);$('#o-amp').textContent='Risiko: '+(r<.9?'niedriger als der Markt':r<1.15?'etwa wie der Markt':r<1.4?'erhöht':'hoch');
- $('#o-amp2').style.setProperty('--c',`var(${rl[0]})`);$('#o-amp2').textContent='Ertrag: '+rl[1];
- {const wl=d.w2.hz[1].lv;$('#o-wb').innerHTML=`${wIcon(wl)}<span>Risiko-Wetter: <b>${WL[wl].n}</b></span>`}
- /* Fazit in einem Satz: Risiko gegenüber ETF, dann Ertrag gegenüber ETF */
- const rk=r>=1.15?`Rund ${rd(r-1)} mehr Risiko als ein S&P-500-ETF`:r<.9?`Rund ${rd(1-r)} weniger Risiko als ein S&P-500-ETF`:'Ähnliches Risiko wie ein S&P-500-ETF',
-  big=Math.abs(dr)>=.05?'deutlich ':'';
- $('#o-h').textContent=rk+(rl[2]<0?(r<.9?`, dafür ${big}weniger Ertrag.`:`, aber ${big}weniger Ertrag.`):rl[2]>0?(r>=1.15?`, dafür ${big}mehr Ertrag.`:` und ${big}mehr Ertrag.`):' bei etwa gleichem Ertrag.');
- $('#o-ret').textContent=`${d.mean.f} verlierst du ${hT()} mehr als ${eur(d.his.v)}.`;
- const pair=(lab,a,b,f)=>{const mx=Math.max(a,b,0)||1;return`<div class="pr"><span class="lbl">${lab}</span>${[['Dein Depot',a,'d'],['S&amp;P-500-ETF',b,'e']].map(([n,v,c])=>`<div class="br ${c}"><span>${n}</span><span class="bt"><i style="width:${(Math.max(0,v)/mx*100).toFixed(1)}%"></i></span><b>${f(v)}</b></div>`).join('')}</div>`};
- $('#o-cmp').innerHTML=pair(`${hBad()} (VaR)`,d.his.v,d.etf.v,eur)+pair('Ertrag pro Jahr, letzte zwei Jahre',d.retA,d.ixA,v=>pc(v,1))+'<p class="small">ETF mit gleichem Betrag, gemessen wie dein Depot. Der Ertrag ist ein Blick zurück, keine Vorhersage.</p>';
+ /* Risikoklasse als Hauptbild, darunter drei Ampeln mit Zahlen im Popover */
+ const sri=SRI(d.volA);
+ $('#o-sri').style.setProperty('--c',`color-mix(in srgb,var(--bad) ${Math.round((sri-1)/6*100)}%,var(--t))`);
+ $('#o-sri').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}"></i>`).join('');
+ $('#o-h').textContent=`Risikoklasse ${sri} von 7 · ${SRIN[sri]}`;
+ $('#o-amps').innerHTML=ampels(d).map((a,i)=>{const s=AMP_S[a.l];return`<li class="pop ap" style="--c:var(${s.c})"><button type="button" class="ap-b" aria-expanded="false" aria-controls="ap-${i}" aria-describedby="ap-${i}"><span class="ap-i" aria-hidden="true">${s.i}</span><span class="ap-n">${a.n}</span><span class="ap-t">${a.t}</span><span class="ap-h" aria-hidden="true">Zahlen</span></button><div class="ap-p" id="ap-${i}" role="tooltip" hidden>${a.p}</div></li>`}).join('');
+ /* Details: Depot gegen ETF, besserer Wert mit ✓ */
+ const ck=(a,b,lo)=>{const ok=lo?a<=b:a>=b;return ok?['<span class="ok"> ✓</span>','']:['','<span class="ok"> ✓</span>']};
+ $('#o-tb').innerHTML='<thead><tr><th class="l"></th><th>Dein Depot</th><th>S&amp;P-500-ETF</th></tr></thead><tbody>'+[['Rendite pro Jahr',d.retA,d.ixA,false,v=>pc(v,1)],['Schwankung pro Jahr',d.volA,d.etf.vol,true,v=>pc(v,0)],[`${hVery()}: Verlust mehr als`,d.his.v,d.etf.v,true,eur]]
+  .map(([l,a,b,lo,f])=>{const m=ck(a,b,lo);return`<tr><td class="l">${l}</td><td>${f(a)}${m[0]}</td><td>${f(b)}${m[1]}</td></tr>`}).join('')+'</tbody>';
  /* drei wichtigste Punkte */
  $('#o-lv').innerHTML=d.levers.map(lvHtml).join('');
- /* Übersetzung */
- $('#o-m').innerHTML=[['Wenn es so kommt (Expected Shortfall)',eur(d.his.e),`So viel verlierst du im Schnitt ${d.mean.per}.`],
-  ['Jahr mit Verlust',pc(d.lossP,0),`${d.mean.ly} endest du nach zwölf Monaten im Minus.`]]
-  .map(([l,v,t])=>`<div class="mn"><span class="mn-l">${l}</span><b>${v}</b><span>${t}</span></div>`).join('');
- const sri=SRI(d.volA);
- $('#o-sri').innerHTML=`<span class="sri-s" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<sri?'on':''}"></i>`).join('')}</span>Risikoklasse ${sri} von 7: ${SRIN[sri]}`;
- $('#o-sri').style.setProperty('--c',`color-mix(in srgb,var(--bad) ${Math.round((sri-1)/6*100)}%,var(--t))`);
+ /* zwei Karten: sehr schlechter Zeitraum (VaR und Expected Shortfall in einem Satz) und Jahr mit Verlust */
+ $('#o-m').innerHTML=`<div class="mn"><span class="mn-l pop tp">${hVery()} <button type="button" class="tp-b" aria-expanded="false" aria-controls="ap-fb" aria-label="Fachbegriffe">?</button><span class="ap-p" id="ap-fb" role="tooltip" hidden>Fachbegriffe: „mehr als ${eur(d.his.v)}“ ist der Value at Risk, „im Schnitt ${eur(d.his.e)}“ der Expected Shortfall. Berechnet für ${hName()} mit ${pc(S.conf)} Sicherheit.</span></span><b>mehr als ${eur(d.his.v)}</b><span>${cap(onceIn())}, dann im Schnitt ${eur(d.his.e)}.</span></div>`
+  +`<div class="mn"><span class="mn-l">Jahr mit Verlust</span><b>${pc(d.lossP,0)}</b><span>${d.mean.ly} endest du nach zwölf Monaten im Minus.</span></div>`;
+ {const wl=d.w2.hz[1].lv;$('#o-wb').innerHTML=`Kurzfristig: Risiko-Wetter ${wIcon(wl)}<b>${WL[wl].n}</b> <span aria-hidden="true">→</span>`}
  /* Positionen */
  $('#p-h').textContent='sortiert nach Wert';
  const k2=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';

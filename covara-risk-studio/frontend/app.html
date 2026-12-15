@@ -45,8 +45,7 @@
   <div class="tool">
     <div><h1 id="ptitle">Übersicht</h1><p class="small src" id="src" aria-live="polite">Kurse werden geladen …</p></div>
     <div class="ctl">
-      <div class="f dv"><span>Depotwert</span><b id="gv">–</b></div>
-      <a class="f dv rlink" href="#einstellungen" title="Die Risikozahl in Euro gilt für diesen Fall: So viel kann es an einem schlechten Tag kosten, wie er etwa einmal unter 100 Tagen vorkommt. In den Einstellungen änderbar."><span id="gr-l">Risikozahl gilt für</span><b id="gr">–</b></a>
+      <div class="f dv"><span>Depotwert</span><b id="gv">–</b><a class="calc" href="#einstellungen" title="Zeitraum und Sicherheit der Risikozahlen. In den Einstellungen änderbar."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span id="gr">–</span></a></div>
     </div>
   </div>
 
@@ -85,16 +84,21 @@
   <section class="page" data-page="portfolio" hidden>
     <!-- 1. Wie riskant ist mein Depot? -->
     <div class="q"><span class="q-n">1</span><h3>Wie riskant ist mein Depot?</h3></div>
-    <div class="panel vd">
-      <div class="vd-t">
-        <div class="vd-b"><span class="amp" id="o-amp"></span><span class="amp" id="o-amp2"></span></div>
+    <div class="panel vd2">
+      <div class="rk-top">
+        <span class="sri-s sri-big" id="o-sri" aria-hidden="true"></span>
         <h2 class="find" id="o-h">–</h2>
-        <p class="vd-s" id="o-ret"></p>
-        <div class="vd-b vd-x"><span class="amp sri" id="o-sri" title="Eingeteilt nach der Schwankung pro Jahr, so wie im Basisinformationsblatt von Fonds und ETFs (Skala 1 bis 7)."></span><a class="wb" id="o-wb" href="#vola" title="Zum Risiko-Wetter"></a></div>
+        <p class="rk-note">Wie im Basisinformationsblatt von Fonds und ETFs: 1 heißt sehr ruhig, 7 sehr unruhig. Eingeteilt nach der Schwankung pro Jahr.</p>
       </div>
-      <div class="vd-c" id="o-cmp"></div>
+      <ul class="amps" id="o-amps" data-nogl></ul>
+      <p class="small amp-hint">Für die Zahlen mit der Maus auf eine Ampel zeigen oder sie antippen.</p>
+      <details class="prof o-det"><summary>Details mit Zahlen</summary><div class="prof-b">
+        <div class="scroll"><table class="tbl" id="o-tb"></table></div>
+        <p class="small">✓ markiert jeweils den besseren Wert: mehr Rendite, weniger Schwankung, kleinerer Verlust. ETF mit gleichem Betrag, gemessen wie dein Depot. Rendite der letzten zwei Jahre, keine Garantie für die Zukunft.</p>
+      </div></details>
     </div>
     <div class="means" id="o-m"></div>
+    <a class="o-wl" id="o-wb" href="#vola"></a>
 
     <!-- 2. Was steckt drin? -->
     <div class="q"><span class="q-n">2</span><h3>Was steckt drin?</h3><a class="btn gh sm" href="#depot">Anderes Depot laden</a></div>
