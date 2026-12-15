@@ -712,3 +712,9 @@ input:disabled{opacity:.55;cursor:not-allowed}
 @media(min-width:1280px){#c-m{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(min-width:700px) and (max-width:1279px){#c-m{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .only-m{display:none}
+
+/* Verlustbeträge: Minuszeichen und Verlustfarbe wie bei den Stresstests */
+.ls,.lt,.mn .ls,.mn .lt,.kpi b .ls,.wc .ls,.ap-p .lt{color:var(--bad)}
+.kpi b .ls{font-size:inherit}
+.lt{font-weight:600}
+.ls{white-space:nowrap}
