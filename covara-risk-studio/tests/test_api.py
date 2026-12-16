@@ -93,3 +93,19 @@ def test_erster_handelstag(demo, monkeypatch):
     monkeypatch.setattr(data.yf, "download", lambda *a, **k: df)
     r = demo.post("/api/first-dates", json={"tickers": ["AAA", "BBB"]}).json()
     assert r == {"AAA": "2008-01-01", "BBB": "2010-07-01"}
+
+
+def test_datenschutz_und_schriften_lokal():
+    from fastapi.testclient import TestClient
+    from backend.main import app, FRONTEND
+    c = TestClient(app)
+    for path in ("/datenschutz", "/impressum"):
+        r = c.get(path)
+        assert r.status_code == 200 and "Impressum" in r.text and "st80004404@stud.hfwu.de" in r.text
+    for name in ("index.html", "login.html", "app.html", "datenschutz.html"):
+        html = (FRONTEND / name).read_text(encoding="utf-8")
+        assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
+        assert "/static/fonts.css" in html
+        if name != "datenschutz.html":
+            assert 'href="/datenschutz"' in html
+    assert c.get("/static/fonts/Manrope-latin.woff2").status_code == 200

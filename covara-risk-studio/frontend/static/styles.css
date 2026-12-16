@@ -788,3 +788,13 @@ input:disabled{opacity:.55;cursor:not-allowed}
 .q-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .q .q-act .btn{margin-left:0}
 @media(max-width:600px){.q-act{margin-left:0}}
+
+/* Seite „Datenschutz & Impressum“ */
+.legal{max-width:760px;padding-block:24px 56px}
+.legal h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(36px,6vw,52px);line-height:1.05;margin:16px 0 10px}
+.legal h2{font-family:'Instrument Serif',serif;font-weight:400;font-size:32px;margin:40px 0 8px}
+.legal h3{font-size:16px;margin:24px 0 4px}
+.legal p{line-height:1.6;margin:0 0 10px}
+.legal a,.lx-foot a,.ld-foot a:not(.logo),.app-foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* App: Fußzeile unter jeder Seite */
+.app-foot{color:var(--mut);margin-top:40px;padding-top:16px;border-top:1px solid var(--ln)}

@@ -81,6 +81,12 @@ def login_page():
     return _page("login.html")
 
 
+@app.get("/datenschutz", include_in_schema=False)
+@app.get("/impressum", include_in_schema=False)
+def legal_page():
+    return _page("datenschutz.html")
+
+
 @app.get("/app", include_in_schema=False)
 def app_page(request: Request):
     if not logged_in(request):
