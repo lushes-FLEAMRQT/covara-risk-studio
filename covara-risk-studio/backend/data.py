@@ -57,6 +57,18 @@ class DataError(Exception):
     """Fehler, die dem Nutzer direkt angezeigt werden können."""
 
 
+def _settled(ser: pd.Series, now: pd.Timestamp | None = None) -> pd.Series:
+    """Nur abgeschlossene Handelstage: Solange die US-Börse heute noch offen ist (vor 16:30 Uhr New Yorker Zeit),
+    ist der Kurs von heute ein Zwischenstand und wird weggelassen. Gilt auch für Wechselkurse und andere Börsen,
+    damit alle Reihen am selben Tag enden."""
+    now = now if now is not None else pd.Timestamp.now(tz="America/New_York")
+    today = pd.Timestamp(now.date())
+    if (now.hour, now.minute) >= (16, 30):
+        return ser
+    idx = ser.index.tz_localize(None) if getattr(ser.index, "tz", None) is not None else ser.index
+    return ser[idx.normalize() < today]
+
+
 def _closes(symbols: list[str], period: str = PERIOD) -> dict[str, pd.Series | None]:
     """Schlusskurse je Symbol; fehlende werden in einem Rutsch von Yahoo geladen."""
     now = time.time()
@@ -73,7 +85,7 @@ def _closes(symbols: list[str], period: str = PERIOD) -> dict[str, pd.Series | N
             for s in todo:
                 ser = None
                 if close is not None and s in close.columns:
-                    ser = close[s].dropna().astype(float)
+                    ser = _settled(close[s].dropna().astype(float))
                     if ser.empty:
                         ser = None
                 if ser is not None:            # Fehlschläge nicht merken: beim nächsten Aufruf neu fragen

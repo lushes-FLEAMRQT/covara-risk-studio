@@ -109,3 +109,13 @@ def test_datenschutz_und_schriften_lokal():
         if name != "datenschutz.html":
             assert 'href="/datenschutz"' in html
     assert c.get("/static/fonts/Manrope-latin.woff2").status_code == 200
+
+
+def test_nur_abgeschlossene_handelstage():
+    import pandas as pd
+    from backend.data import _settled
+    ser = pd.Series([1.0, 2.0, 3.0], index=pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"]))
+    ny = lambda t: pd.Timestamp(t, tz="America/New_York")
+    assert list(_settled(ser, ny("2026-12-16 10:14")).index.day) == [14, 15]      # Börse offen: heute weglassen
+    assert list(_settled(ser, ny("2026-12-16 17:00")).index.day) == [14, 15, 16]  # nach Börsenschluss: alles
+    assert list(_settled(ser, ny("2026-12-17 04:14")).index.day) == [14, 15, 16]  # früh am nächsten Morgen

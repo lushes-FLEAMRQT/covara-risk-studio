@@ -1024,8 +1024,9 @@ function renderCheck(){$('#imp-remap').hidden=!IMP.tables.length;$('#imp-t').inn
 function sumCheck(){const ok=IMP.rows.filter(r=>r.ok&&r.qty>0),tot=ok.reduce((a,r)=>a+r.qty*r.last,0),bad=IMP.rows.length-ok.length;
  $('#imp-sum').textContent=`${IMP.rows.length} ${IMP.edit?'Aktien im Depot':'Positionen erkannt'} · ${ok.length} gültig${bad?` · ${bad} mit Problem`:''}`;
  $('#imp-tot').innerHTML=ok.length?`Depotwert <b>${eur(tot)}</b>`:'';
- const busyRow=IMP.rows.some(r=>r.checking),n=new Set(ok.map(r=>r.sym)).size;
- $('#imp-ok').disabled=n<2||busyRow;$('#imp-ok').title=n<2?'Mindestens zwei gültige Positionen nötig':''}
+ const busyRow=IMP.rows.some(r=>r.checking),n=new Set(ok.map(r=>r.sym)).size,stop=IMP.edit&&bad>0; /* Depot bearbeiten: nichts still verwerfen */
+ $('#imp-ok').disabled=n<2||busyRow||stop;$('#imp-ok').title=n<2?'Mindestens zwei gültige Positionen nötig':stop?'Erst die Zeilen mit Problem korrigieren oder mit × entfernen':'';
+ $('#imp-warn').innerHTML=(IMP.warn||[]).map(w=>`<li>${esc(w)}</li>`).join('')+(stop?`<li>${bad===1?'1 Zeile hat':bad+' Zeilen haben'} noch ein Problem (Symbol oder Stückzahl). Korrigiere oder entferne sie mit ×, dann kannst du übernehmen.</li>`:'')}
 async function recheck(r){r.checking=true;renderCheck();
  try{const [c]=await api('/api/resolve',{items:[{symbol:r.sym||null,isin:null}]});Object.assign(r,{sym:c.symbol||r.sym,ok:c.ok,reason:c.reason,name:c.name,last:c.last,cur:c.currency,sector:c.sector,note:null});if(c.ok&&r.src==='Neue Position'&&c.name)r.src=niceName(c.name)}
  catch(e){Object.assign(r,{ok:false,reason:e.message})}
