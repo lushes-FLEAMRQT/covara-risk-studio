@@ -21,7 +21,8 @@ Dann im Browser: http://localhost:8010 und mit dem Demo-Zugang einloggen.
 | URL | Inhalt |
 | --- | --- |
 | `/` | Landing Page mit Trailer (synthetische Beispieldaten) |
-| `/login` | Eigene Login-Seite, nur Demo-Zugang |
+| `/login` | Login-Seite: Konto (Supabase) oder Demo-Zugang |
+| `/datenschutz` | Datenschutz & Impressum (auch unter `/impressum`) |
 | `/app` | Studio (nur nach Login), sechs Bereiche, siehe unten |
 | `/api/docs` | API-Dokumentation |
 
@@ -34,6 +35,7 @@ API-Endpunkte (alle außer Login brauchen die Demo-Sitzung):
 | `GET /api/macro` | Fed-Zinsentscheide und US-Inflationsdaten aus `backend/data/macro_events.json` |
 | `POST /api/stress` | `{tickers, weights}` → echte Krisen 2020, 2022 und August 2024: Verlust bis zum Tiefpunkt, Erholungszeit, Vergleich mit dem S&P 500, je Aktie (siehe unten), 6 Stunden Cache |
 | `POST /api/backtest` | `{tickers, weights}` → VaR-Backtesting aller fünf Methoden über bis zu zehn Jahre (siehe unten), 6 Stunden Cache |
+| `POST /api/first-dates` | `{tickers: [...]}` → erster Handelstag je Symbol bei Yahoo, für den Hinweis „damals nicht an der Börse“ in den Gedankenspielen (24 Stunden Cache) |
 | `GET /api/samples` | drei Beispieldepots für den Methodenvergleich (konzentriert, breit gestreut, defensiv) |
 
 Bereiche im Studio (Hash in der Adresse):
